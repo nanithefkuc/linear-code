@@ -164,3 +164,28 @@ pub fn shortened_words<F: fgf::Field>(
     }
     canonical(out)
 }
+
+/// Runs `f`, requires it to panic, and returns the rendered message.
+pub fn panic_text(f: impl FnOnce()) -> String {
+    let payload =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).expect_err("the call must panic");
+    if let Some(text) = payload.downcast_ref::<String>() {
+        text.clone()
+    } else if let Some(text) = payload.downcast_ref::<&str>() {
+        (*text).to_owned()
+    } else {
+        panic!("non-string panic payload")
+    }
+}
+
+/// Asserts that every case panics with a message carrying its expected
+/// text (`assert_eq!` wraps it between its prefix and the operand dump).
+pub fn assert_panics(cases: Vec<(String, Box<dyn FnOnce() + '_>)>) {
+    for (expected, call) in cases {
+        let text = panic_text(call);
+        assert!(
+            text.contains(expected.as_str()),
+            "expected panic `{expected}`, got `{text}`"
+        );
+    }
+}

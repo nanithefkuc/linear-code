@@ -8,6 +8,7 @@
 mod common;
 mod matrix_common;
 
+use common::assert_panics;
 use fgf::Elem;
 use gfm::bits::BitMatrix;
 use linear_code::code::{Code, Dimension, Encoder, Membership, Syndrome};
@@ -456,4 +457,80 @@ fn duality_and_puncturing_smoke() {
         0,
         "at least k independent constraints"
     );
+}
+
+/// The `[5, 2]` binary code spanned by `10110` and `01101`.
+fn binary_code() -> BinaryCode {
+    let data = [1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
+    let mut generator = BitMatrix::zeros(2, 5).expect("representable");
+    for (index, &value) in data.iter().enumerate() {
+        generator.set(index / 5, index % 5, value == 1);
+    }
+    BinaryCode::from_generator(generator).expect("valid")
+}
+
+/// Every wrong-length buffer, message, or information set panics naming the
+/// operation and the offending and expected sizes (the `A3` classification).
+#[test]
+fn binary_code_rejects_wrong_lengths() {
+    let code = binary_code();
+    let plan = code
+        .systematic(&code.default_information_set())
+        .expect("valid");
+    let z = Elem::<Gf2>::ZERO;
+    let (code, plan) = (&code, &plan);
+    assert_panics(vec![
+        (
+            "BinaryCode::systematic: information set has 1 coordinates, expected exactly the dimension 2".to_owned(),
+            Box::new(|| {
+                let _ = code.systematic(&[0]);
+            }),
+        ),
+        (
+            "BinaryCode::contains: word has length 4, expected 5".to_owned(),
+            Box::new(|| {
+                let _ = code.contains(&[z; 4], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+            "BinaryCode::syndrome_into: word has length 6, expected 5".to_owned(),
+            Box::new(|| {
+                let _ = code.syndrome_into(&[z; 6], &mut [z; 3], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+            "BinaryCode::syndrome_into: output has length 2, expected the check count 3".to_owned(),
+            Box::new(|| {
+                let _ = code.syndrome_into(&[z; 5], &mut [z; 2], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+            "BinaryCode::syndrome_into_packed: buffer holds 0 bytes, expected at least 1".to_owned(),
+            Box::new(|| {
+                let _ = code.syndrome_into_packed(&[], &mut [0], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+            "BinarySystematicEncoder::extract_into: word has length 4, expected the code length 5".to_owned(),
+            Box::new(|| plan.extract_into(&[z; 4], &mut [z; 2])),
+        ),
+        (
+            "BinarySystematicEncoder::extract_into: output has length 3, expected the information-set size 2".to_owned(),
+            Box::new(|| plan.extract_into(&[z; 5], &mut [z; 3])),
+        ),
+        (
+            "BinarySystematicEncoder::encode_into: message has length 3, expected the information-set size 2".to_owned(),
+            Box::new(|| {
+                let mut ws = plan.encoder_workspace().unwrap();
+                let _ = plan.encode_into(&[z; 3], &mut [z; 5], &mut ws);
+            }),
+        ),
+        (
+            "BinarySystematicEncoder::encode_into: output has length 4, expected the code length 5".to_owned(),
+            Box::new(|| {
+                let mut ws = plan.encoder_workspace().unwrap();
+                let _ = plan.encode_into(&[z; 2], &mut [z; 4], &mut ws);
+            }),
+        ),
+    ]);
 }
