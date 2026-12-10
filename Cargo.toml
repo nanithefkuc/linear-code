@@ -1,0 +1,85 @@
+[package]
+name = "linear-code"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "MIT"
+repository = "https://github.com/nanithefkuc/linear-code"
+description = "Linear code representations, capability interfaces, and generic coordinate operations over finite fields."
+readme = "README.md"
+categories = ["algorithms", "mathematics", "no-std"]
+keywords = ["finite-field", "linear-codes", "membership", "erasure", "no-std"]
+# Package the library, tests, benchmarks, examples, and release documents.
+# Cargo also includes the manifest, lockfile, and generated package metadata.
+include = [
+    "/src/**",
+    "/tests/**",
+    "/benches/**",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
+
+[features]
+default = ["std", "simd", "matrix"]
+# Standard library. Forwards to the field dependency and, when present, the
+# matrix dependency; this crate's own surface needs no `std` beyond the
+# std-gated `std::error::Error` implementations.
+std = ["fgf/std", "gfm?/std"]
+# Runtime-dispatched SIMD in the lower owners only: this crate owns no kernel,
+# dispatch table, or backend query, so the feature purely forwards. Implies
+# `std`, as in fgf and gfm.
+simd = ["std", "fgf/simd", "gfm?/simd"]
+simd512 = ["simd", "fgf/simd512"]
+# Dense and bit-packed reference presentations over `gfm`. Without it the
+# crate supplies only the field/capability/decoder interfaces plus the
+# matrix-free endpoint codes and coordinate maps.
+matrix = ["dep:gfm"]
+
+[dependencies]
+# Exact pins: one compatible landed set, resolved identically across the
+# ecosystem consumers. `gfm` itself pins `fgf =4.4.0`, so the pair is
+# jointly consistent by manifest.
+fgf = { version = "=4.4.0", default-features = false, features = ["alloc"] }
+gfm = { version = "=2.2.2", default-features = false, optional = true }
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "matrix"
+harness = false
+required-features = ["matrix"]
+
+[[example]]
+name = "sparse_membership"
+
+[package.metadata.docs.rs]
+all-features = true
+
+# The matrix-backed suites exercise `DenseCode`/`BinaryCode` and are excluded
+# from no-default-features builds; `interfaces` runs in every feature set.
+[[test]]
+name = "presentations"
+required-features = ["matrix"]
+
+[[test]]
+name = "encoding"
+required-features = ["matrix"]
+
+[[test]]
+name = "binary"
+required-features = ["matrix"]
+
+[[test]]
+name = "operations"
+required-features = ["matrix"]
+
+[[test]]
+name = "zero_alloc"
+required-features = ["matrix"]
+
+[[test]]
+name = "states"
+required-features = ["matrix"]

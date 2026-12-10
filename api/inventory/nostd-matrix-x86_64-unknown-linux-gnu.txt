@@ -1,0 +1,531 @@
+pub mod linear_code
+pub mod linear_code::code
+pub enum linear_code::code::Closure<C: linear_code::code::Code>
+pub linear_code::code::Closure::Family(C)
+pub linear_code::code::Closure::Full(linear_code::code::FullCode<<C as linear_code::code::Code>::Field>)
+pub linear_code::code::Closure::Zero(linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>)
+impl<C: linear_code::code::Code + core::clone::Clone> core::clone::Clone for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::clone(&self) -> Self
+impl<C: linear_code::code::Code + core::cmp::Eq> core::cmp::Eq for linear_code::code::Closure<C>
+impl<C: linear_code::code::Code + core::cmp::PartialEq> core::cmp::PartialEq for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::eq(&self, &Self) -> bool
+impl<C: linear_code::code::Code + core::fmt::Debug> core::fmt::Debug for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C: linear_code::code::Code> linear_code::code::Code for linear_code::code::Closure<C>
+pub type linear_code::code::Closure<C>::Field = <C as linear_code::code::Code>::Field
+pub fn linear_code::code::Closure<C>::length(&self) -> usize
+impl<C: linear_code::code::Dimension> linear_code::code::Dimension for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::dimension(&self) -> usize
+impl<C: linear_code::code::Membership> linear_code::code::Membership for linear_code::code::Closure<C>
+pub type linear_code::code::Closure<C>::Error = <C as linear_code::code::Membership>::Error
+pub type linear_code::code::Closure<C>::Workspace = linear_code::code::FamilyWorkspace<<C as linear_code::code::Membership>::Workspace>
+pub fn linear_code::code::Closure<C>::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, Self::Error>
+pub fn linear_code::code::Closure<C>::membership_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<C: linear_code::code::Syndrome> linear_code::code::Syndrome for linear_code::code::Closure<C>
+pub type linear_code::code::Closure<C>::Error = <C as linear_code::code::Syndrome>::Error
+pub type linear_code::code::Closure<C>::Workspace = linear_code::code::FamilyWorkspace<<C as linear_code::code::Syndrome>::Workspace>
+pub fn linear_code::code::Closure<C>::check_count(&self) -> usize
+pub fn linear_code::code::Closure<C>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn linear_code::code::Closure<C>::syndrome_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<C> core::marker::Freeze for linear_code::code::Closure<C> where C: core::marker::Freeze, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::marker::Freeze, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::marker::Freeze
+impl<C> core::marker::Send for linear_code::code::Closure<C> where C: core::marker::Send, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::marker::Send, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::marker::Send
+impl<C> core::marker::Sync for linear_code::code::Closure<C> where C: core::marker::Sync, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::marker::Sync, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::marker::Sync
+impl<C> core::marker::Unpin for linear_code::code::Closure<C> where C: core::marker::Unpin, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::marker::Unpin, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::marker::Unpin
+impl<C> core::marker::UnsafeUnpin for linear_code::code::Closure<C> where C: core::marker::UnsafeUnpin, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::marker::UnsafeUnpin, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::marker::UnsafeUnpin
+impl<C> core::panic::unwind_safe::RefUnwindSafe for linear_code::code::Closure<C> where C: core::panic::unwind_safe::RefUnwindSafe, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::panic::unwind_safe::RefUnwindSafe, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::panic::unwind_safe::RefUnwindSafe
+impl<C> core::panic::unwind_safe::UnwindSafe for linear_code::code::Closure<C> where C: core::panic::unwind_safe::UnwindSafe, linear_code::code::ZeroCode<<C as linear_code::code::Code>::Field>: core::panic::unwind_safe::UnwindSafe, linear_code::code::FullCode<<C as linear_code::code::Code>::Field>: core::panic::unwind_safe::UnwindSafe
+pub enum linear_code::code::FamilyWorkspace<W>
+pub linear_code::code::FamilyWorkspace::Family(W)
+pub linear_code::code::FamilyWorkspace::Trivial
+impl<W: core::clone::Clone> core::clone::Clone for linear_code::code::FamilyWorkspace<W>
+pub fn linear_code::code::FamilyWorkspace<W>::clone(&self) -> Self
+impl<W: core::fmt::Debug> core::fmt::Debug for linear_code::code::FamilyWorkspace<W>
+pub fn linear_code::code::FamilyWorkspace<W>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<W> core::marker::Freeze for linear_code::code::FamilyWorkspace<W> where W: core::marker::Freeze
+impl<W> core::marker::Send for linear_code::code::FamilyWorkspace<W> where W: core::marker::Send
+impl<W> core::marker::Sync for linear_code::code::FamilyWorkspace<W> where W: core::marker::Sync
+impl<W> core::marker::Unpin for linear_code::code::FamilyWorkspace<W> where W: core::marker::Unpin
+impl<W> core::marker::UnsafeUnpin for linear_code::code::FamilyWorkspace<W> where W: core::marker::UnsafeUnpin
+impl<W> core::panic::unwind_safe::RefUnwindSafe for linear_code::code::FamilyWorkspace<W> where W: core::panic::unwind_safe::RefUnwindSafe
+impl<W> core::panic::unwind_safe::UnwindSafe for linear_code::code::FamilyWorkspace<W> where W: core::panic::unwind_safe::UnwindSafe
+pub struct linear_code::code::FullCode<F: fgf::field::Field>
+impl<F: fgf::field::Field> linear_code::code::FullCode<F>
+pub const fn linear_code::code::FullCode<F>::new(usize) -> Self
+impl<F: core::clone::Clone + fgf::field::Field> core::clone::Clone for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::clone(&self) -> Self
+impl<F: core::marker::Copy + fgf::field::Field> core::marker::Copy for linear_code::code::FullCode<F>
+impl<F: fgf::field::Field> core::cmp::Eq for linear_code::code::FullCode<F>
+impl<F: fgf::field::Field> core::cmp::PartialEq for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::eq(&self, &Self) -> bool
+impl<F: fgf::field::Field> core::fmt::Debug for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::Field> linear_code::code::Code for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Field = F
+pub fn linear_code::code::FullCode<F>::length(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Dimension for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::dimension(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Encoder for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Code = linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Error = never
+pub type linear_code::code::FullCode<F>::Workspace = ()
+pub fn linear_code::code::FullCode<F>::code(&self) -> &Self::Code
+pub fn linear_code::code::FullCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::FullCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Membership for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Error = never
+pub type linear_code::code::FullCode<F>::Workspace = ()
+pub fn linear_code::code::FullCode<F>::contains(&self, &[fgf::field::Elem<F>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn linear_code::code::FullCode<F>::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Syndrome for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Error = never
+pub type linear_code::code::FullCode<F>::Workspace = ()
+pub fn linear_code::code::FullCode<F>::check_count(&self) -> usize
+pub fn linear_code::code::FullCode<F>::syndrome_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::FullCode<F>::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F> core::marker::Freeze for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::marker::Freeze
+impl<F> core::marker::Send for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::marker::Send
+impl<F> core::marker::Sync for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::marker::Sync
+impl<F> core::marker::Unpin for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for linear_code::code::FullCode<F> where core::marker::PhantomData<F>: core::panic::unwind_safe::UnwindSafe
+pub struct linear_code::code::ZeroCode<F: fgf::field::Field>
+impl<F: fgf::field::Field> linear_code::code::ZeroCode<F>
+pub const fn linear_code::code::ZeroCode<F>::new(usize) -> Self
+impl<F: core::clone::Clone + fgf::field::Field> core::clone::Clone for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::clone(&self) -> Self
+impl<F: core::marker::Copy + fgf::field::Field> core::marker::Copy for linear_code::code::ZeroCode<F>
+impl<F: fgf::field::Field> core::cmp::Eq for linear_code::code::ZeroCode<F>
+impl<F: fgf::field::Field> core::cmp::PartialEq for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::eq(&self, &Self) -> bool
+impl<F: fgf::field::Field> core::fmt::Debug for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::Field> linear_code::code::Code for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Field = F
+pub fn linear_code::code::ZeroCode<F>::length(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Dimension for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::dimension(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Encoder for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Code = linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Error = never
+pub type linear_code::code::ZeroCode<F>::Workspace = ()
+pub fn linear_code::code::ZeroCode<F>::code(&self) -> &Self::Code
+pub fn linear_code::code::ZeroCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::ZeroCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Membership for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Error = never
+pub type linear_code::code::ZeroCode<F>::Workspace = ()
+pub fn linear_code::code::ZeroCode<F>::contains(&self, &[fgf::field::Elem<F>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn linear_code::code::ZeroCode<F>::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Syndrome for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Error = never
+pub type linear_code::code::ZeroCode<F>::Workspace = ()
+pub fn linear_code::code::ZeroCode<F>::check_count(&self) -> usize
+pub fn linear_code::code::ZeroCode<F>::syndrome_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::ZeroCode<F>::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F> core::marker::Freeze for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::marker::Freeze
+impl<F> core::marker::Send for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::marker::Send
+impl<F> core::marker::Sync for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::marker::Sync
+impl<F> core::marker::Unpin for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for linear_code::code::ZeroCode<F> where core::marker::PhantomData<F>: core::panic::unwind_safe::UnwindSafe
+pub trait linear_code::code::Code
+pub type linear_code::code::Code::Field: fgf::field::Field
+pub fn linear_code::code::Code::length(&self) -> usize
+impl linear_code::code::Code for linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinaryCode::Field = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
+pub fn linear_code::matrix::BinaryCode::length(&self) -> usize
+impl<C: linear_code::code::Code> linear_code::code::Code for linear_code::code::Closure<C>
+pub type linear_code::code::Closure<C>::Field = <C as linear_code::code::Code>::Field
+pub fn linear_code::code::Closure<C>::length(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Code for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Field = F
+pub fn linear_code::code::FullCode<F>::length(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Code for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Field = F
+pub fn linear_code::code::ZeroCode<F>::length(&self) -> usize
+impl<F: fgf::field::FieldBuffer> linear_code::code::Code for linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::DenseCode<F>::Field = F
+pub fn linear_code::matrix::DenseCode<F>::length(&self) -> usize
+pub trait linear_code::code::Dimension: linear_code::code::Code
+pub fn linear_code::code::Dimension::dimension(&self) -> usize
+impl linear_code::code::Dimension for linear_code::matrix::BinaryCode
+pub fn linear_code::matrix::BinaryCode::dimension(&self) -> usize
+impl<C: linear_code::code::Dimension> linear_code::code::Dimension for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::dimension(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Dimension for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::dimension(&self) -> usize
+impl<F: fgf::field::Field> linear_code::code::Dimension for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::dimension(&self) -> usize
+impl<F: fgf::field::FieldBuffer> linear_code::code::Dimension for linear_code::matrix::DenseCode<F>
+pub fn linear_code::matrix::DenseCode<F>::dimension(&self) -> usize
+pub trait linear_code::code::Encoder
+pub type linear_code::code::Encoder::Code: linear_code::code::Dimension
+pub type linear_code::code::Encoder::Error
+pub type linear_code::code::Encoder::Workspace
+pub fn linear_code::code::Encoder::code(&self) -> &Self::Code
+pub fn linear_code::code::Encoder::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn linear_code::code::Encoder::encoder_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl linear_code::code::Encoder for linear_code::matrix::BinarySystematicEncoder<'_>
+pub type linear_code::matrix::BinarySystematicEncoder<'_>::Code = linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinarySystematicEncoder<'_>::Error = never
+pub type linear_code::matrix::BinarySystematicEncoder<'_>::Workspace = linear_code::matrix::BinaryEncodeWorkspace
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::code(&self) -> &Self::Code
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut linear_code::matrix::BinaryEncodeWorkspace) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::encoder_workspace(&self) -> core::result::Result<linear_code::matrix::BinaryEncodeWorkspace, core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Encoder for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Code = linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Error = never
+pub type linear_code::code::FullCode<F>::Workspace = ()
+pub fn linear_code::code::FullCode<F>::code(&self) -> &Self::Code
+pub fn linear_code::code::FullCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::FullCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Encoder for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Code = linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Error = never
+pub type linear_code::code::ZeroCode<F>::Workspace = ()
+pub fn linear_code::code::ZeroCode<F>::code(&self) -> &Self::Code
+pub fn linear_code::code::ZeroCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::ZeroCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::FieldBuffer> linear_code::code::Encoder for linear_code::matrix::SystematicEncoder<'_, F>
+pub type linear_code::matrix::SystematicEncoder<'_, F>::Code = linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::SystematicEncoder<'_, F>::Error = never
+pub type linear_code::matrix::SystematicEncoder<'_, F>::Workspace = linear_code::matrix::DenseEncodeWorkspace<F>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::code(&self) -> &Self::Code
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut linear_code::matrix::DenseEncodeWorkspace<F>) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::encoder_workspace(&self) -> core::result::Result<linear_code::matrix::DenseEncodeWorkspace<F>, core::convert::Infallible>
+pub trait linear_code::code::Membership: linear_code::code::Code
+pub type linear_code::code::Membership::Error
+pub type linear_code::code::Membership::Workspace
+pub fn linear_code::code::Membership::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, Self::Error>
+pub fn linear_code::code::Membership::membership_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl linear_code::code::Membership for linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinaryCode::Error = linear_code::error::CodeError
+pub type linear_code::matrix::BinaryCode::Workspace = linear_code::matrix::BinaryWorkspace
+pub fn linear_code::matrix::BinaryCode::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::membership_workspace(&self) -> core::result::Result<linear_code::matrix::BinaryWorkspace, linear_code::error::CodeError>
+impl<C: linear_code::code::Membership> linear_code::code::Membership for linear_code::code::Closure<C>
+pub type linear_code::code::Closure<C>::Error = <C as linear_code::code::Membership>::Error
+pub type linear_code::code::Closure<C>::Workspace = linear_code::code::FamilyWorkspace<<C as linear_code::code::Membership>::Workspace>
+pub fn linear_code::code::Closure<C>::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, Self::Error>
+pub fn linear_code::code::Closure<C>::membership_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<F: fgf::field::Field> linear_code::code::Membership for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Error = never
+pub type linear_code::code::FullCode<F>::Workspace = ()
+pub fn linear_code::code::FullCode<F>::contains(&self, &[fgf::field::Elem<F>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn linear_code::code::FullCode<F>::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Membership for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Error = never
+pub type linear_code::code::ZeroCode<F>::Workspace = ()
+pub fn linear_code::code::ZeroCode<F>::contains(&self, &[fgf::field::Elem<F>], &mut ()) -> core::result::Result<bool, core::convert::Infallible>
+pub fn linear_code::code::ZeroCode<F>::membership_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::FieldBuffer> linear_code::code::Membership for linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::DenseCode<F>::Error = linear_code::error::CodeError
+pub type linear_code::matrix::DenseCode<F>::Workspace = linear_code::matrix::DenseWorkspace<F>
+pub fn linear_code::matrix::DenseCode<F>::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::membership_workspace(&self) -> core::result::Result<linear_code::matrix::DenseWorkspace<F>, linear_code::error::CodeError>
+pub trait linear_code::code::Syndrome: linear_code::code::Code
+pub type linear_code::code::Syndrome::Error
+pub type linear_code::code::Syndrome::Workspace
+pub fn linear_code::code::Syndrome::check_count(&self) -> usize
+pub fn linear_code::code::Syndrome::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn linear_code::code::Syndrome::syndrome_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl linear_code::code::Syndrome for linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinaryCode::Error = linear_code::error::CodeError
+pub type linear_code::matrix::BinaryCode::Workspace = linear_code::matrix::BinaryWorkspace
+pub fn linear_code::matrix::BinaryCode::check_count(&self) -> usize
+pub fn linear_code::matrix::BinaryCode::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::syndrome_workspace(&self) -> core::result::Result<linear_code::matrix::BinaryWorkspace, linear_code::error::CodeError>
+impl<C: linear_code::code::Syndrome> linear_code::code::Syndrome for linear_code::code::Closure<C>
+pub type linear_code::code::Closure<C>::Error = <C as linear_code::code::Syndrome>::Error
+pub type linear_code::code::Closure<C>::Workspace = linear_code::code::FamilyWorkspace<<C as linear_code::code::Syndrome>::Workspace>
+pub fn linear_code::code::Closure<C>::check_count(&self) -> usize
+pub fn linear_code::code::Closure<C>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+pub fn linear_code::code::Closure<C>::syndrome_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+impl<F: fgf::field::Field> linear_code::code::Syndrome for linear_code::code::FullCode<F>
+pub type linear_code::code::FullCode<F>::Error = never
+pub type linear_code::code::FullCode<F>::Workspace = ()
+pub fn linear_code::code::FullCode<F>::check_count(&self) -> usize
+pub fn linear_code::code::FullCode<F>::syndrome_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::FullCode<F>::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::Syndrome for linear_code::code::ZeroCode<F>
+pub type linear_code::code::ZeroCode<F>::Error = never
+pub type linear_code::code::ZeroCode<F>::Workspace = ()
+pub fn linear_code::code::ZeroCode<F>::check_count(&self) -> usize
+pub fn linear_code::code::ZeroCode<F>::syndrome_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::code::ZeroCode<F>::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::FieldBuffer> linear_code::code::Syndrome for linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::DenseCode<F>::Error = linear_code::error::CodeError
+pub type linear_code::matrix::DenseCode<F>::Workspace = linear_code::matrix::DenseWorkspace<F>
+pub fn linear_code::matrix::DenseCode<F>::check_count(&self) -> usize
+pub fn linear_code::matrix::DenseCode<F>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::syndrome_workspace(&self) -> core::result::Result<linear_code::matrix::DenseWorkspace<F>, linear_code::error::CodeError>
+pub type linear_code::code::Symbol<C> = fgf::field::Elem<<C as linear_code::code::Code>::Field>
+pub mod linear_code::decode
+pub trait linear_code::decode::ErasureDecoder
+pub type linear_code::decode::ErasureDecoder::Code: linear_code::code::Code
+pub type linear_code::decode::ErasureDecoder::Error
+pub type linear_code::decode::ErasureDecoder::Report
+pub type linear_code::decode::ErasureDecoder::Workspace
+pub fn linear_code::decode::ErasureDecoder::code(&self) -> &Self::Code
+pub fn linear_code::decode::ErasureDecoder::erasure_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+pub fn linear_code::decode::ErasureDecoder::recover_into(&self, &[linear_code::code::Symbol<Self::Code>], &[usize], &mut [linear_code::code::Symbol<Self::Code>], &mut Self::Workspace) -> core::result::Result<Self::Report, Self::Error>
+pub trait linear_code::decode::UniqueDecoder
+pub type linear_code::decode::UniqueDecoder::Code: linear_code::code::Code
+pub type linear_code::decode::UniqueDecoder::Error
+pub type linear_code::decode::UniqueDecoder::Report
+pub type linear_code::decode::UniqueDecoder::Workspace
+pub fn linear_code::decode::UniqueDecoder::code(&self) -> &Self::Code
+pub fn linear_code::decode::UniqueDecoder::decode_into(&self, &[linear_code::code::Symbol<Self::Code>], &[usize], &mut [linear_code::code::Symbol<Self::Code>], &mut Self::Workspace) -> core::result::Result<Self::Report, Self::Error>
+pub fn linear_code::decode::UniqueDecoder::decode_workspace(&self) -> core::result::Result<Self::Workspace, Self::Error>
+pub mod linear_code::error
+#[non_exhaustive] pub enum linear_code::error::CodeError
+pub linear_code::error::CodeError::Capacity
+pub linear_code::error::CodeError::Capacity::cols: usize
+pub linear_code::error::CodeError::Capacity::rows: usize
+pub linear_code::error::CodeError::NotInformationSet
+pub linear_code::error::CodeError::NotOrthogonal
+pub linear_code::error::CodeError::NotOrthogonal::col: usize
+pub linear_code::error::CodeError::NotOrthogonal::row: usize
+pub linear_code::error::CodeError::RankSumMismatch
+pub linear_code::error::CodeError::RankSumMismatch::check_rank: usize
+pub linear_code::error::CodeError::RankSumMismatch::generator_rank: usize
+pub linear_code::error::CodeError::RankSumMismatch::length: usize
+pub linear_code::error::CodeError::WidthMismatch
+pub linear_code::error::CodeError::WidthMismatch::check_cols: usize
+pub linear_code::error::CodeError::WidthMismatch::generator_cols: usize
+impl core::clone::Clone for linear_code::error::CodeError
+pub fn linear_code::error::CodeError::clone(&self) -> Self
+impl core::cmp::Eq for linear_code::error::CodeError
+pub fn linear_code::error::CodeError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for linear_code::error::CodeError
+pub fn linear_code::error::CodeError::eq(&self, &Self) -> bool
+impl core::convert::From<gfm::error::CapacityError> for linear_code::error::CodeError
+pub fn linear_code::error::CodeError::from(gfm::error::CapacityError) -> Self
+impl core::error::Error for linear_code::error::CodeError
+impl core::fmt::Debug for linear_code::error::CodeError
+pub fn linear_code::error::CodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for linear_code::error::CodeError
+pub fn linear_code::error::CodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for linear_code::error::CodeError
+impl core::marker::Freeze for linear_code::error::CodeError
+impl core::marker::Send for linear_code::error::CodeError
+impl core::marker::Sync for linear_code::error::CodeError
+impl core::marker::Unpin for linear_code::error::CodeError
+impl core::marker::UnsafeUnpin for linear_code::error::CodeError
+impl core::panic::unwind_safe::RefUnwindSafe for linear_code::error::CodeError
+impl core::panic::unwind_safe::UnwindSafe for linear_code::error::CodeError
+pub mod linear_code::matrix
+pub struct linear_code::matrix::BinaryCode
+impl linear_code::matrix::BinaryCode
+pub fn linear_code::matrix::BinaryCode::contains_packed(&self, &[u8], &mut linear_code::matrix::BinaryWorkspace) -> core::result::Result<bool, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::default_information_set(&self) -> alloc::vec::Vec<usize>
+pub fn linear_code::matrix::BinaryCode::dual(&self) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::from_generator(gfm::bits::matrix::BitMatrix) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::from_pair(gfm::bits::matrix::BitMatrix, gfm::bits::matrix::BitMatrix) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::from_parity_check(gfm::bits::matrix::BitMatrix) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::generator(&self) -> core::result::Result<gfm::bits::matrix::BitMatrix, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::parity_check(&self) -> core::result::Result<gfm::bits::matrix::BitMatrix, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::permute(&self, &[usize]) -> (Self, linear_code::operations::CoordinateMap)
+pub fn linear_code::matrix::BinaryCode::puncture(&self, &[usize]) -> core::result::Result<(Self, linear_code::operations::CoordinateMap), linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::shorten(&self, &[usize]) -> core::result::Result<(Self, linear_code::operations::CoordinateMap), linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::syndrome_into_packed(&self, &[u8], &mut [u8], &mut linear_code::matrix::BinaryWorkspace) -> core::result::Result<(), linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::systematic<'a>(&'a self, &[usize]) -> core::result::Result<linear_code::matrix::BinarySystematicEncoder<'a>, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::workspace(&self) -> core::result::Result<linear_code::matrix::BinaryWorkspace, linear_code::error::CodeError>
+impl core::clone::Clone for linear_code::matrix::BinaryCode
+pub fn linear_code::matrix::BinaryCode::clone(&self) -> Self
+impl core::fmt::Debug for linear_code::matrix::BinaryCode
+pub fn linear_code::matrix::BinaryCode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl linear_code::code::Code for linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinaryCode::Field = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
+pub fn linear_code::matrix::BinaryCode::length(&self) -> usize
+impl linear_code::code::Dimension for linear_code::matrix::BinaryCode
+pub fn linear_code::matrix::BinaryCode::dimension(&self) -> usize
+impl linear_code::code::Membership for linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinaryCode::Error = linear_code::error::CodeError
+pub type linear_code::matrix::BinaryCode::Workspace = linear_code::matrix::BinaryWorkspace
+pub fn linear_code::matrix::BinaryCode::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::membership_workspace(&self) -> core::result::Result<linear_code::matrix::BinaryWorkspace, linear_code::error::CodeError>
+impl linear_code::code::Syndrome for linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinaryCode::Error = linear_code::error::CodeError
+pub type linear_code::matrix::BinaryCode::Workspace = linear_code::matrix::BinaryWorkspace
+pub fn linear_code::matrix::BinaryCode::check_count(&self) -> usize
+pub fn linear_code::matrix::BinaryCode::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), linear_code::error::CodeError>
+pub fn linear_code::matrix::BinaryCode::syndrome_workspace(&self) -> core::result::Result<linear_code::matrix::BinaryWorkspace, linear_code::error::CodeError>
+impl core::marker::Freeze for linear_code::matrix::BinaryCode
+impl core::marker::Send for linear_code::matrix::BinaryCode
+impl core::marker::Sync for linear_code::matrix::BinaryCode
+impl core::marker::Unpin for linear_code::matrix::BinaryCode
+impl core::marker::UnsafeUnpin for linear_code::matrix::BinaryCode
+impl core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::BinaryCode
+impl core::panic::unwind_safe::UnwindSafe for linear_code::matrix::BinaryCode
+pub struct linear_code::matrix::BinaryEncodeWorkspace
+impl core::fmt::Debug for linear_code::matrix::BinaryEncodeWorkspace
+pub fn linear_code::matrix::BinaryEncodeWorkspace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for linear_code::matrix::BinaryEncodeWorkspace
+impl core::marker::Send for linear_code::matrix::BinaryEncodeWorkspace
+impl core::marker::Sync for linear_code::matrix::BinaryEncodeWorkspace
+impl core::marker::Unpin for linear_code::matrix::BinaryEncodeWorkspace
+impl core::marker::UnsafeUnpin for linear_code::matrix::BinaryEncodeWorkspace
+impl core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::BinaryEncodeWorkspace
+impl core::panic::unwind_safe::UnwindSafe for linear_code::matrix::BinaryEncodeWorkspace
+pub struct linear_code::matrix::BinarySystematicEncoder<'a>
+impl linear_code::matrix::BinarySystematicEncoder<'_>
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::encode_into_packed(&self, &[u8], &mut [u8])
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::extract_into(&self, &[fgf::field::Elem<linear_code::matrix::Gf2>], &mut [fgf::field::Elem<linear_code::matrix::Gf2>])
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::information_set(&self) -> &[usize]
+impl linear_code::code::Encoder for linear_code::matrix::BinarySystematicEncoder<'_>
+pub type linear_code::matrix::BinarySystematicEncoder<'_>::Code = linear_code::matrix::BinaryCode
+pub type linear_code::matrix::BinarySystematicEncoder<'_>::Error = never
+pub type linear_code::matrix::BinarySystematicEncoder<'_>::Workspace = linear_code::matrix::BinaryEncodeWorkspace
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::code(&self) -> &Self::Code
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut linear_code::matrix::BinaryEncodeWorkspace) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::encoder_workspace(&self) -> core::result::Result<linear_code::matrix::BinaryEncodeWorkspace, core::convert::Infallible>
+impl<'a> core::clone::Clone for linear_code::matrix::BinarySystematicEncoder<'a>
+pub fn linear_code::matrix::BinarySystematicEncoder<'a>::clone(&self) -> Self
+impl<'a> core::fmt::Debug for linear_code::matrix::BinarySystematicEncoder<'a>
+pub fn linear_code::matrix::BinarySystematicEncoder<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Freeze for linear_code::matrix::BinarySystematicEncoder<'a>
+impl<'a> core::marker::Send for linear_code::matrix::BinarySystematicEncoder<'a>
+impl<'a> core::marker::Sync for linear_code::matrix::BinarySystematicEncoder<'a>
+impl<'a> core::marker::Unpin for linear_code::matrix::BinarySystematicEncoder<'a>
+impl<'a> core::marker::UnsafeUnpin for linear_code::matrix::BinarySystematicEncoder<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::BinarySystematicEncoder<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for linear_code::matrix::BinarySystematicEncoder<'a>
+pub struct linear_code::matrix::BinaryWorkspace
+impl core::default::Default for linear_code::matrix::BinaryWorkspace
+pub fn linear_code::matrix::BinaryWorkspace::default() -> Self
+impl core::fmt::Debug for linear_code::matrix::BinaryWorkspace
+pub fn linear_code::matrix::BinaryWorkspace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for linear_code::matrix::BinaryWorkspace
+impl core::marker::Send for linear_code::matrix::BinaryWorkspace
+impl core::marker::Sync for linear_code::matrix::BinaryWorkspace
+impl core::marker::Unpin for linear_code::matrix::BinaryWorkspace
+impl core::marker::UnsafeUnpin for linear_code::matrix::BinaryWorkspace
+impl core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::BinaryWorkspace
+impl core::panic::unwind_safe::UnwindSafe for linear_code::matrix::BinaryWorkspace
+pub struct linear_code::matrix::DenseCode<F: fgf::field::FieldBuffer>
+impl<F: fgf::field::FieldBuffer> linear_code::matrix::DenseCode<F>
+pub fn linear_code::matrix::DenseCode<F>::contains_packed(&self, &[u8], &mut linear_code::matrix::DenseWorkspace<F>) -> core::result::Result<bool, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::default_information_set(&self) -> alloc::vec::Vec<usize>
+pub fn linear_code::matrix::DenseCode<F>::dual(&self) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::from_generator(gfm::dense::matrix::Matrix<F>) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::from_pair(gfm::dense::matrix::Matrix<F>, gfm::dense::matrix::Matrix<F>) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::from_parity_check(gfm::dense::matrix::Matrix<F>) -> core::result::Result<Self, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::generator(&self) -> core::result::Result<gfm::dense::matrix::Matrix<F>, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::parity_check(&self) -> core::result::Result<gfm::dense::matrix::Matrix<F>, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::permute(&self, &[usize]) -> (Self, linear_code::operations::CoordinateMap)
+pub fn linear_code::matrix::DenseCode<F>::puncture(&self, &[usize]) -> core::result::Result<(Self, linear_code::operations::CoordinateMap), linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::shorten(&self, &[usize]) -> core::result::Result<(Self, linear_code::operations::CoordinateMap), linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::syndrome_into_packed(&self, &[u8], &mut [u8], &mut linear_code::matrix::DenseWorkspace<F>) -> core::result::Result<(), linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::systematic<'a>(&'a self, &[usize]) -> core::result::Result<linear_code::matrix::SystematicEncoder<'a, F>, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::workspace(&self) -> core::result::Result<linear_code::matrix::DenseWorkspace<F>, linear_code::error::CodeError>
+impl<F: fgf::field::FieldBuffer> core::clone::Clone for linear_code::matrix::DenseCode<F>
+pub fn linear_code::matrix::DenseCode<F>::clone(&self) -> Self
+impl<F: fgf::field::FieldBuffer> core::fmt::Debug for linear_code::matrix::DenseCode<F>
+pub fn linear_code::matrix::DenseCode<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::FieldBuffer> linear_code::code::Code for linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::DenseCode<F>::Field = F
+pub fn linear_code::matrix::DenseCode<F>::length(&self) -> usize
+impl<F: fgf::field::FieldBuffer> linear_code::code::Dimension for linear_code::matrix::DenseCode<F>
+pub fn linear_code::matrix::DenseCode<F>::dimension(&self) -> usize
+impl<F: fgf::field::FieldBuffer> linear_code::code::Membership for linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::DenseCode<F>::Error = linear_code::error::CodeError
+pub type linear_code::matrix::DenseCode<F>::Workspace = linear_code::matrix::DenseWorkspace<F>
+pub fn linear_code::matrix::DenseCode<F>::contains(&self, &[linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<bool, linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::membership_workspace(&self) -> core::result::Result<linear_code::matrix::DenseWorkspace<F>, linear_code::error::CodeError>
+impl<F: fgf::field::FieldBuffer> linear_code::code::Syndrome for linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::DenseCode<F>::Error = linear_code::error::CodeError
+pub type linear_code::matrix::DenseCode<F>::Workspace = linear_code::matrix::DenseWorkspace<F>
+pub fn linear_code::matrix::DenseCode<F>::check_count(&self) -> usize
+pub fn linear_code::matrix::DenseCode<F>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), linear_code::error::CodeError>
+pub fn linear_code::matrix::DenseCode<F>::syndrome_workspace(&self) -> core::result::Result<linear_code::matrix::DenseWorkspace<F>, linear_code::error::CodeError>
+impl<F> core::marker::Freeze for linear_code::matrix::DenseCode<F> where Kind<F>: core::marker::Freeze
+impl<F> core::marker::Send for linear_code::matrix::DenseCode<F> where Kind<F>: core::marker::Send
+impl<F> core::marker::Sync for linear_code::matrix::DenseCode<F> where Kind<F>: core::marker::Sync
+impl<F> core::marker::Unpin for linear_code::matrix::DenseCode<F> where Kind<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for linear_code::matrix::DenseCode<F> where Kind<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::DenseCode<F> where Kind<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for linear_code::matrix::DenseCode<F> where Kind<F>: core::panic::unwind_safe::UnwindSafe
+pub struct linear_code::matrix::DenseEncodeWorkspace<F: fgf::field::FieldBuffer>
+impl<F: fgf::field::FieldBuffer> core::fmt::Debug for linear_code::matrix::DenseEncodeWorkspace<F>
+pub fn linear_code::matrix::DenseEncodeWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::marker::Freeze
+impl<F> core::marker::Send for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::marker::Send
+impl<F> core::marker::Sync for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::marker::Sync
+impl<F> core::marker::Unpin for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for linear_code::matrix::DenseEncodeWorkspace<F> where core::marker::PhantomData<F>: core::panic::unwind_safe::UnwindSafe
+pub struct linear_code::matrix::DenseWorkspace<F: fgf::field::FieldBuffer>
+impl<F: fgf::field::FieldBuffer> core::default::Default for linear_code::matrix::DenseWorkspace<F>
+pub fn linear_code::matrix::DenseWorkspace<F>::default() -> Self
+impl<F: fgf::field::FieldBuffer> core::fmt::Debug for linear_code::matrix::DenseWorkspace<F>
+pub fn linear_code::matrix::DenseWorkspace<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F> core::marker::Freeze for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::marker::Freeze
+impl<F> core::marker::Send for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::marker::Send
+impl<F> core::marker::Sync for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::marker::Sync
+impl<F> core::marker::Unpin for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for linear_code::matrix::DenseWorkspace<F> where core::option::Option<Bound<F>>: core::panic::unwind_safe::UnwindSafe
+pub struct linear_code::matrix::SystematicEncoder<'a, F: fgf::field::FieldBuffer>
+impl<F: fgf::field::FieldBuffer> linear_code::matrix::SystematicEncoder<'_, F>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::encode_into_packed(&self, &[fgf::field::Elem<F>], &mut [u8])
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::encode_packed_into(&self, &[u8], &mut [u8])
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::extract_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>])
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::information_set(&self) -> &[usize]
+impl<F: fgf::field::FieldBuffer> core::clone::Clone for linear_code::matrix::SystematicEncoder<'_, F>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::clone(&self) -> Self
+impl<F: fgf::field::FieldBuffer> core::fmt::Debug for linear_code::matrix::SystematicEncoder<'_, F>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<F: fgf::field::FieldBuffer> linear_code::code::Encoder for linear_code::matrix::SystematicEncoder<'_, F>
+pub type linear_code::matrix::SystematicEncoder<'_, F>::Code = linear_code::matrix::DenseCode<F>
+pub type linear_code::matrix::SystematicEncoder<'_, F>::Error = never
+pub type linear_code::matrix::SystematicEncoder<'_, F>::Workspace = linear_code::matrix::DenseEncodeWorkspace<F>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::code(&self) -> &Self::Code
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::encode_into(&self, &[linear_code::code::Symbol<Self::Code>], &mut [linear_code::code::Symbol<Self::Code>], &mut linear_code::matrix::DenseEncodeWorkspace<F>) -> core::result::Result<(), core::convert::Infallible>
+pub fn linear_code::matrix::SystematicEncoder<'_, F>::encoder_workspace(&self) -> core::result::Result<linear_code::matrix::DenseEncodeWorkspace<F>, core::convert::Infallible>
+impl<'a, F> core::marker::Freeze for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::marker::Freeze, gfm::dense::matrix::Matrix<F>: core::marker::Freeze
+impl<'a, F> core::marker::Send for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::marker::Send, gfm::dense::matrix::Matrix<F>: core::marker::Send
+impl<'a, F> core::marker::Sync for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::marker::Sync, gfm::dense::matrix::Matrix<F>: core::marker::Sync
+impl<'a, F> core::marker::Unpin for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::marker::Unpin, gfm::dense::matrix::Matrix<F>: core::marker::Unpin
+impl<'a, F> core::marker::UnsafeUnpin for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::marker::UnsafeUnpin, gfm::dense::matrix::Matrix<F>: core::marker::UnsafeUnpin
+impl<'a, F> core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::panic::unwind_safe::RefUnwindSafe, gfm::dense::matrix::Matrix<F>: core::panic::unwind_safe::RefUnwindSafe
+impl<'a, F> core::panic::unwind_safe::UnwindSafe for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::panic::unwind_safe::UnwindSafe, gfm::dense::matrix::Matrix<F>: core::panic::unwind_safe::UnwindSafe
+pub fn linear_code::matrix::packed_to_word(&[u8], usize) -> alloc::vec::Vec<fgf::field::Elem<linear_code::matrix::Gf2>>
+pub fn linear_code::matrix::packed_to_word_into(&[u8], &mut [fgf::field::Elem<linear_code::matrix::Gf2>])
+pub fn linear_code::matrix::word_to_packed(&[fgf::field::Elem<linear_code::matrix::Gf2>]) -> alloc::vec::Vec<u8>
+pub fn linear_code::matrix::word_to_packed_into(&[fgf::field::Elem<linear_code::matrix::Gf2>], &mut [u8])
+pub type linear_code::matrix::Gf2 = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
+pub mod linear_code::operations
+pub struct linear_code::operations::CoordinateMap
+impl linear_code::operations::CoordinateMap
+pub fn linear_code::operations::CoordinateMap::gather_into<F: fgf::field::Field>(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>])
+pub fn linear_code::operations::CoordinateMap::identity(usize) -> Self
+pub fn linear_code::operations::CoordinateMap::new(usize, alloc::vec::Vec<usize>) -> Self
+pub fn linear_code::operations::CoordinateMap::new_length(&self) -> usize
+pub fn linear_code::operations::CoordinateMap::new_to_old(&self) -> &[usize]
+pub const fn linear_code::operations::CoordinateMap::old_length(&self) -> usize
+pub fn linear_code::operations::CoordinateMap::permute(&[usize], usize) -> Self
+pub fn linear_code::operations::CoordinateMap::puncture(&[usize], usize) -> Self
+pub fn linear_code::operations::CoordinateMap::scatter_into<F: fgf::field::Field>(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>])
+pub fn linear_code::operations::CoordinateMap::shorten(&[usize], usize) -> Self
+impl core::clone::Clone for linear_code::operations::CoordinateMap
+pub fn linear_code::operations::CoordinateMap::clone(&self) -> Self
+impl core::cmp::Eq for linear_code::operations::CoordinateMap
+pub fn linear_code::operations::CoordinateMap::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for linear_code::operations::CoordinateMap
+pub fn linear_code::operations::CoordinateMap::eq(&self, &Self) -> bool
+impl core::fmt::Debug for linear_code::operations::CoordinateMap
+pub fn linear_code::operations::CoordinateMap::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for linear_code::operations::CoordinateMap
+impl core::marker::Freeze for linear_code::operations::CoordinateMap
+impl core::marker::Send for linear_code::operations::CoordinateMap
+impl core::marker::Sync for linear_code::operations::CoordinateMap
+impl core::marker::Unpin for linear_code::operations::CoordinateMap
+impl core::marker::UnsafeUnpin for linear_code::operations::CoordinateMap
+impl core::panic::unwind_safe::RefUnwindSafe for linear_code::operations::CoordinateMap
+impl core::panic::unwind_safe::UnwindSafe for linear_code::operations::CoordinateMap
+# external re-exports
