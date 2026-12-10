@@ -12,7 +12,8 @@
 mod common;
 
 use common::{
-    ambient_words, enumerate_codewords, prime_alphabet, shortened_words, transformed_words,
+    ambient_words, assert_panics, enumerate_codewords, prime_alphabet, shortened_words,
+    transformed_words,
 };
 use fgf::{Elem, FieldBuffer, FiniteField, ops};
 use gfm::bits::BitMatrix;
@@ -408,6 +409,12 @@ fn binary_presentations_cover_every_state() {
         (BinaryCode::from_generator(bits(2, 5, &[0; 10])), 5, 0),
         (BinaryCode::from_generator(bits(5, 5, &BI)), 5, 5),
         (BinaryCode::from_generator(bits(2, 5, &BG)), 5, 2),
+        // Dependent rows: the third row is the sum of the first two.
+        (
+            BinaryCode::from_generator(bits(3, 5, &[1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1])),
+            5,
+            2,
+        ),
         (BinaryCode::from_generator(bits(0, 0, &[])), 0, 0),
         (BinaryCode::from_parity_check(bits(0, 5, &[])), 5, 5),
         (BinaryCode::from_parity_check(bits(2, 5, &[0; 10])), 5, 5),
@@ -569,4 +576,134 @@ fn capacity_refusal_carries_the_rejected_shape() {
             cols: usize::MAX,
         }
     );
+}
+
+/// The `[4, 2]` GF(5) code spanned by `(1,0,1,2)` and `(0,1,3,4)`.
+fn dense_code() -> DenseCode<Gf5> {
+    let data = [1, 0, 1, 2, 0, 1, 3, 4];
+    let mut generator = Matrix::<Gf5>::zeros(2, 4).expect("representable");
+    for (index, &value) in data.iter().enumerate() {
+        generator.set(index / 4, index % 4, e5(value));
+    }
+    DenseCode::from_generator(generator).expect("valid")
+}
+
+/// Every wrong-length buffer, message, or information set panics naming the
+/// operation and the offending and expected sizes (the `A3` classification).
+#[test]
+fn dense_code_rejects_wrong_lengths() {
+    let code = dense_code();
+    let plan = code
+        .systematic(&code.default_information_set())
+        .expect("valid");
+    let bytes = Gf5::BYTES;
+    let z = Elem::<Gf5>::ZERO;
+    let mut workspace = code.workspace().expect("prepares");
+    let mut encode_ws = plan.encoder_workspace().expect("prepares");
+    let ws = &mut workspace;
+    let encode_ws = &mut encode_ws;
+    let (code, plan) = (&code, &plan);
+    assert_panics(vec![
+        (
+            "DenseCode::contains: word has length 3, expected 4".to_owned(),
+            Box::new(|| {
+                let _ = code.contains(&[z; 3], &mut code.workspace().expect("prepares"));
+            }),
+        ),
+        (
+            "DenseCode::syndrome_into: word has length 5, expected 4".to_owned(),
+            Box::new(|| {
+                let _ = code.syndrome_into(&[z; 5], &mut [z; 2], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+            "DenseCode::syndrome_into: output has length 3, expected the check count 2".to_owned(),
+            Box::new(|| {
+                let _ = code.syndrome_into(&[z; 4], &mut [z; 3], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+                            format!(
+                    "DenseCode::contains_packed: word has {} bytes, expected {}",
+                    3 * bytes,
+                    4 * bytes
+                ),
+            Box::new(|| {
+                let _ = code.contains_packed(&vec![0; 3 * bytes], &mut code.workspace().unwrap());
+            }),
+        ),
+        (
+                            format!(
+                    "DenseCode::syndrome_into_packed: word has {} bytes, expected {}",
+                    5 * bytes,
+                    4 * bytes
+                ),
+            Box::new(|| {
+                let _ = code.syndrome_into_packed(
+                    &vec![0; 5 * bytes],
+                    &mut vec![0; 2 * bytes],
+                    &mut code.workspace().unwrap(),
+                );
+            }),
+        ),
+        (
+                            format!(
+                    "DenseCode::syndrome_into_packed: output has {} bytes, expected {}",
+                    bytes,
+                    2 * bytes
+                ),
+            Box::new(move || {
+                let _ = code.syndrome_into_packed(&vec![0; 4 * bytes], &mut vec![0; bytes], ws);
+            }),
+        ),
+        (
+            "SystematicEncoder::extract_into: word has length 3, expected the code length 4".to_owned(),
+            Box::new(|| plan.extract_into(&[z; 3], &mut [z; 2])),
+        ),
+        (
+            "SystematicEncoder::extract_into: output has length 1, expected the information-set size 2".to_owned(),
+            Box::new(|| plan.extract_into(&[z; 4], &mut [z; 1])),
+        ),
+        (
+            "SystematicEncoder::encode_into_packed: message has length 3, expected the information-set size 2".to_owned(),
+            Box::new(|| plan.encode_into_packed(&[z; 3], &mut vec![0; 4 * bytes])),
+        ),
+        (
+                            format!(
+                    "SystematicEncoder::encode_into_packed: output has {} bytes, expected {}",
+                    3 * bytes,
+                    4 * bytes
+                ),
+            Box::new(|| plan.encode_into_packed(&[z; 2], &mut vec![0; 3 * bytes])),
+        ),
+        (
+                            format!(
+                    "SystematicEncoder::encode_packed_into: message has {} bytes, expected {}",
+                    bytes,
+                    2 * bytes
+                ),
+            Box::new(|| plan.encode_packed_into(&vec![0; bytes], &mut vec![0; 4 * bytes])),
+        ),
+        (
+                            format!(
+                    "SystematicEncoder::encode_packed_into: output has {} bytes, expected {}",
+                    5 * bytes,
+                    4 * bytes
+                ),
+            Box::new(|| plan.encode_packed_into(&vec![0; 2 * bytes], &mut vec![0; 5 * bytes])),
+        ),
+        (
+            "SystematicEncoder::encode_into: message has length 1, expected the information-set size 2".to_owned(),
+            Box::new(|| {
+                let mut ws = plan.encoder_workspace().unwrap();
+                let _ = plan.encode_into(&[z; 1], &mut [z; 4], &mut ws);
+            }),
+        ),
+        (
+            "SystematicEncoder::encode_into: output has length 5, expected the code length 4".to_owned(),
+            Box::new(move || {
+                let _ = plan.encode_into(&[z; 2], &mut [z; 5], encode_ws);
+            }),
+        ),
+    ]);
 }

@@ -7,7 +7,11 @@
 //! capability split, the decoder calling conventions, and the coordinate
 //! mappings stand on their own.
 
+mod common;
+
 use core::convert::Infallible;
+
+use common::assert_panics;
 
 use fgf::{Elem, FiniteField};
 use linear_code::code::{
@@ -666,4 +670,86 @@ fn closure_zero_syndrome_with_family_workspace_panics() {
 fn closure_full_syndrome_with_family_workspace_panics() {
     let full: Closure<ToyParity> = Closure::Full(FullCode::new(3));
     let _ = full.syndrome_into(&[e(0); 3], &mut [], &mut FamilyWorkspace::Family(()));
+}
+
+/// Wrong-length endpoint and coordinate-map buffers panic naming the
+/// operation and the offending and expected sizes (the `A3` classification).
+#[test]
+fn endpoint_codes_reject_wrong_lengths() {
+    let zero = ZeroCode::<Gf2>::new(3);
+    let full = FullCode::<Gf2>::new(3);
+    let z = Elem::<Gf2>::ZERO;
+    assert_panics(vec![
+        (
+            "ZeroCode::syndrome_into: word has length 2, expected 3".to_owned(),
+            Box::new(move || {
+                let _ = zero.syndrome_into(&[z; 2], &mut [z; 3], &mut ());
+            }),
+        ),
+        (
+            "ZeroCode::syndrome_into: output has length 2, expected the check count 3".to_owned(),
+            Box::new(move || {
+                let _ = zero.syndrome_into(&[z; 3], &mut [z; 2], &mut ());
+            }),
+        ),
+        (
+            "ZeroCode::encode_into: the zero code has no message coordinates, got 1".to_owned(),
+            Box::new(move || {
+                let _ = zero.encode_into(&[z], &mut [z; 3], &mut ());
+            }),
+        ),
+        (
+            "ZeroCode::encode_into: output has length 4, expected the code length 3".to_owned(),
+            Box::new(move || {
+                let _ = zero.encode_into(&[], &mut [z; 4], &mut ());
+            }),
+        ),
+        (
+            "FullCode::contains: word has length 4, expected 3".to_owned(),
+            Box::new(move || {
+                let _ = full.contains(&[z; 4], &mut ());
+            }),
+        ),
+        (
+            "FullCode::syndrome_into: word has length 1, expected 3".to_owned(),
+            Box::new(move || {
+                let _ = full.syndrome_into(&[z], &mut [], &mut ());
+            }),
+        ),
+        (
+            "FullCode::syndrome_into: output has length 1, expected the empty check count"
+                .to_owned(),
+            Box::new(move || {
+                let _ = full.syndrome_into(&[z; 3], &mut [z], &mut ());
+            }),
+        ),
+        (
+            "FullCode::encode_into: output has length 2, expected the code length 3".to_owned(),
+            Box::new(move || {
+                let _ = full.encode_into(&[z; 3], &mut [z; 2], &mut ());
+            }),
+        ),
+    ]);
+}
+
+#[test]
+fn coordinate_maps_reject_wrong_lengths() {
+    let map = CoordinateMap::new(4, vec![0, 2]);
+    let z = Elem::<Gf2>::ZERO;
+    assert_panics(vec![
+        (
+            "CoordinateMap::gather_into: output has length 3, expected the new length 2".to_owned(),
+            Box::new(|| map.gather_into(&[z; 4], &mut [z; 3])),
+        ),
+        (
+            "CoordinateMap::scatter_into: source has length 3, expected the new length 2"
+                .to_owned(),
+            Box::new(|| map.scatter_into(&[z; 3], &mut [z; 4])),
+        ),
+        (
+            "CoordinateMap::scatter_into: output has length 5, expected the old length 4"
+                .to_owned(),
+            Box::new(|| map.scatter_into(&[z; 2], &mut [z; 5])),
+        ),
+    ]);
 }
