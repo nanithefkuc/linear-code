@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
 - Capability interfaces over `fgf` fields: `code::Code`, `code::Dimension`,
