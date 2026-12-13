@@ -9,7 +9,7 @@
 //! shortening, and permutation. Expected sets are recomputed from the
 //! enumerated codewords, never from the path under test.
 
-mod common;
+use crate::common;
 
 use common::{
     ambient_words, assert_panics, enumerate_codewords, prime_alphabet, shortened_words,
