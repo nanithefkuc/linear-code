@@ -61,25 +61,15 @@ all-features = true
 # The matrix-backed suites exercise `DenseCode`/`BinaryCode` and are excluded
 # from no-default-features builds; `interfaces` runs in every feature set.
 [[test]]
-name = "presentations"
-required-features = ["matrix"]
-
-[[test]]
-name = "encoding"
-required-features = ["matrix"]
-
-[[test]]
-name = "binary"
-required-features = ["matrix"]
-
-[[test]]
-name = "operations"
+name = "matrix"
+path = "tests/matrix/main.rs"
 required-features = ["matrix"]
 
 [[test]]
 name = "zero_alloc"
 required-features = ["matrix"]
 
-[[test]]
-name = "states"
-required-features = ["matrix"]
+[profile.test]
+opt-level = 1
+lto = "off"
+debug = "line-tables-only"

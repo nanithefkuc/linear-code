@@ -5,7 +5,7 @@
 //! hand-computed fixtures. Wrong-count/duplicate/out-of-range information
 //! sets are structural panics and tested as such.
 
-mod common;
+use crate::common;
 
 use common::{enumerate_codewords, prime_alphabet};
 use fgf::{Elem, FiniteField};

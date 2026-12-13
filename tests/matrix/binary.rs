@@ -5,8 +5,8 @@
 //! the explicitly named packed entry points. Every claim below compares the
 //! two seams against each other or against hand-computed GF(2) values.
 
-mod common;
-mod matrix_common;
+use crate::common;
+use crate::matrix_common;
 
 use common::assert_panics;
 use fgf::Elem;

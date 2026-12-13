@@ -2,8 +2,8 @@
 //! checked against independently enumerated codeword sets and hand-computed
 //! expectations, including every endpoint outcome.
 
-mod common;
-mod matrix_common;
+use crate::common;
+use crate::matrix_common;
 
 use common::{enumerate_codewords, prime_alphabet, shortened_words, transformed_words};
 use fgf::{Elem, FiniteField};

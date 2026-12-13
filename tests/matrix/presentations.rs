@@ -6,8 +6,8 @@
 //! hand-computed values; nothing asserts on source text or incidental basis
 //! ordering.
 
-mod common;
-mod matrix_common;
+use crate::common;
+use crate::matrix_common;
 
 use common::{ambient_words, enumerate_codewords, gf256_alphabet, prime_alphabet};
 use fgf::{Elem, FiniteField};
