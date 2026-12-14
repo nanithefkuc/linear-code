@@ -13,7 +13,7 @@ use linear_code::matrix::DenseCode;
 use linear_code::operations::CoordinateMap;
 use matrix_common::{inverse_permutation, same_dense_subspace};
 
-type Gf2 = FiniteField<2, 1>;
+type Fp2 = FiniteField<2, 1>;
 type Gf5 = FiniteField<5, 1>;
 
 fn matrix_from_elems<F: fgf::FieldBuffer>(data: &[Vec<Elem<F>>]) -> Matrix<F> {
@@ -29,8 +29,8 @@ fn matrix_from_elems<F: fgf::FieldBuffer>(data: &[Vec<Elem<F>>]) -> Matrix<F> {
     matrix
 }
 
-fn e2(value: u64) -> Elem<Gf2> {
-    Elem::<Gf2>::from_residue(value).expect("residue below 2")
+fn e2(value: u64) -> Elem<Fp2> {
+    Elem::<Fp2>::from_residue(value).expect("residue below 2")
 }
 
 fn e5(value: u64) -> Elem<Gf5> {
@@ -50,7 +50,7 @@ fn codewords_of<F: fgf::FieldBuffer>(
 
 /// The workhorse fixture: GF(2), n = 4, G = [[1,1,0,0],[0,1,1,0]], whose
 /// codewords are `(a, a+b, b, 0)`.
-fn even_weight4() -> DenseCode<Gf2> {
+fn even_weight4() -> DenseCode<Fp2> {
     DenseCode::from_generator(matrix_from_elems(&[
         vec![e2(1), e2(1), e2(0), e2(0)],
         vec![e2(0), e2(1), e2(1), e2(0)],
@@ -104,8 +104,8 @@ fn duality_complements_and_involutes() {
     ));
 
     // Endpoint cycle: the full space dualizes to the zero code and back.
-    let full = DenseCode::from_parity_check(Matrix::<Gf2>::zeros(0, 3).expect("g")).expect("valid");
-    let zero = DenseCode::from_generator(Matrix::<Gf2>::zeros(1, 3).expect("g")).expect("valid");
+    let full = DenseCode::from_parity_check(Matrix::<Fp2>::zeros(0, 3).expect("g")).expect("valid");
+    let zero = DenseCode::from_generator(Matrix::<Fp2>::zeros(1, 3).expect("g")).expect("valid");
     assert!(same_dense_subspace(&full.dual().expect("dual"), &zero));
     assert!(same_dense_subspace(&zero.dual().expect("dual"), &full));
 }
@@ -221,7 +221,7 @@ fn shortening_solves_the_surviving_message_subspace() {
     assert_eq!(empty.dimension(), 0);
 
     // A full space shortens to a full space of the new length.
-    let full = DenseCode::from_parity_check(Matrix::<Gf2>::zeros(0, 3).expect("g")).expect("valid");
+    let full = DenseCode::from_parity_check(Matrix::<Fp2>::zeros(0, 3).expect("g")).expect("valid");
     let (shortened_full, _) = full.shorten(&[0]).expect("shorten");
     assert_eq!(shortened_full.length(), 2);
     assert_eq!(shortened_full.dimension(), 2, "the endpoint state is kept");
@@ -270,12 +270,12 @@ fn permutation_round_trips_and_reports_coordinates() {
     assert!(same_dense_subspace(&restored, &code));
 
     // Endpoints are stable under permutation.
-    let zero = DenseCode::from_generator(Matrix::<Gf2>::zeros(1, 3).expect("g")).expect("valid");
+    let zero = DenseCode::from_generator(Matrix::<Fp2>::zeros(1, 3).expect("g")).expect("valid");
     let (permuted_zero, zero_map) = zero.permute(&[2, 1, 0]);
     assert_eq!(permuted_zero.dimension(), 0);
     assert_eq!(zero_map.new_to_old(), &[2, 1, 0]);
 
-    let full = DenseCode::from_parity_check(Matrix::<Gf2>::zeros(0, 3).expect("g")).expect("valid");
+    let full = DenseCode::from_parity_check(Matrix::<Fp2>::zeros(0, 3).expect("g")).expect("valid");
     let (permuted_full, _) = full.permute(&[2, 1, 0]);
     assert_eq!(permuted_full.dimension(), 3);
 }

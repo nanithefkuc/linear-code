@@ -18,9 +18,9 @@ use common::{
 use fgf::{Elem, FieldBuffer, FiniteField, ops};
 use gfm::bits::BitMatrix;
 use gfm::dense::Matrix;
-use linear_code::code::{Code, Dimension, Encoder, Membership, Syndrome};
+use linear_code::code::{Code, Dimension, Encoder, Gf1, Membership, Syndrome};
 use linear_code::error::CodeError;
-use linear_code::matrix::{BinaryCode, DenseCode, Gf2, packed_to_word, word_to_packed};
+use linear_code::matrix::{BinaryCode, DenseCode, packed_to_word, word_to_packed};
 
 type Gf5 = FiniteField<5, 1>;
 
@@ -46,8 +46,8 @@ fn bits(rows: usize, cols: usize, data: &[u8]) -> BitMatrix {
     matrix
 }
 
-fn binary_alphabet() -> Vec<Elem<Gf2>> {
-    vec![Elem::<Gf2>::ZERO, Elem::<Gf2>::ONE]
+fn binary_alphabet() -> Vec<Elem<Gf1>> {
+    vec![Elem::<Gf1>::ZERO, Elem::<Gf1>::ONE]
 }
 
 fn dense_words<F: FieldBuffer>(code: &DenseCode<F>, alphabet: &[Elem<F>]) -> Vec<Vec<Elem<F>>> {
@@ -57,7 +57,7 @@ fn dense_words<F: FieldBuffer>(code: &DenseCode<F>, alphabet: &[Elem<F>]) -> Vec
     enumerate_codewords(&plan, alphabet)
 }
 
-fn binary_words(code: &BinaryCode) -> Vec<Vec<Elem<Gf2>>> {
+fn binary_words(code: &BinaryCode) -> Vec<Vec<Elem<Gf1>>> {
     let plan = code
         .systematic(&code.default_information_set())
         .expect("default information set is valid");
@@ -70,15 +70,15 @@ fn matrix_rows<F: FieldBuffer>(matrix: &Matrix<F>) -> Vec<Vec<Elem<F>>> {
         .collect()
 }
 
-fn bit_rows(matrix: &BitMatrix) -> Vec<Vec<Elem<Gf2>>> {
+fn bit_rows(matrix: &BitMatrix) -> Vec<Vec<Elem<Gf1>>> {
     (0..matrix.rows())
         .map(|row| {
             (0..matrix.cols())
                 .map(|col| {
                     if matrix.get(row, col) {
-                        Elem::<Gf2>::ONE
+                        Elem::<Gf1>::ONE
                     } else {
-                        Elem::<Gf2>::ZERO
+                        Elem::<Gf1>::ZERO
                     }
                 })
                 .collect()
@@ -241,7 +241,7 @@ fn audit_binary(code: &BinaryCode, length: usize, dimension: usize) {
     let mut membership = Membership::membership_workspace(code).expect("prepares");
     let mut syndromes = Syndrome::syndrome_workspace(code).expect("prepares");
     let checks = code.check_count();
-    let mut syndrome = vec![Elem::<Gf2>::ZERO; checks];
+    let mut syndrome = vec![Elem::<Gf1>::ZERO; checks];
     let mut packed_syndrome = vec![0u8; ops::bits::bytes_for(checks)];
     for word in ambient_words(&binary_alphabet(), length) {
         let member = codewords.binary_search(&word).is_ok();
@@ -280,23 +280,23 @@ fn audit_binary(code: &BinaryCode, length: usize, dimension: usize) {
     let info = code.default_information_set();
     let plan = code.systematic(&info).expect("valid");
     let mut workspace = plan.encoder_workspace().expect("prepares");
-    let message: Vec<Elem<Gf2>> = (0..dimension)
+    let message: Vec<Elem<Gf1>> = (0..dimension)
         .map(|i| {
             if i % 3 == 1 {
-                Elem::<Gf2>::ZERO
+                Elem::<Gf1>::ZERO
             } else {
-                Elem::<Gf2>::ONE
+                Elem::<Gf1>::ONE
             }
         })
         .collect();
-    let mut typed = vec![Elem::<Gf2>::ONE; length];
+    let mut typed = vec![Elem::<Gf1>::ONE; length];
     plan.encode_into(&message, &mut typed, &mut workspace)
         .expect("encodes");
     assert!(codewords.binary_search(&typed).is_ok());
     let mut packed = vec![0xFFu8; ops::bits::bytes_for(length)];
     plan.encode_into_packed(&word_to_packed(&message), &mut packed);
     assert_eq!(packed_to_word(&packed, length), typed);
-    let mut recovered = vec![Elem::<Gf2>::ZERO; dimension];
+    let mut recovered = vec![Elem::<Gf1>::ZERO; dimension];
     plan.extract_into(&typed, &mut recovered);
     assert_eq!(recovered, message);
 

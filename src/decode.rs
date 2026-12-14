@@ -52,16 +52,21 @@
 //!
 //! **Soft decoding.** The observation type is a parameter,
 //! `SoftDecoder<Observation: ?Sized>`, never a hard-coded LLR scalar or a
-//! dense q-entry likelihood table, so `[i8]`, `[f32]`, or a future borrowed
-//! likelihood view fit without this crate owning another message
-//! representation. Required observation geometry and symbol order are
-//! documented by the implementation. On `Ok`, `decode_soft_into` writes the
-//! hard decision and the report explicitly states whether it satisfies the
-//! code constraints: a nonconverged tentative hard decision need not be a
-//! codeword, and BP convergence is not a bounded-distance certificate. On
-//! `Err`, `out` is unchanged. Posterior and likelihood accessors are
-//! inherent methods on the concrete workspace, not requirements on the
-//! common trait.
+//! dense q-entry likelihood table, so `[i8]`, `[i16]`, `[f32]`, or a
+//! borrowed lifetime-bearing likelihood view (`SoftDecoder<View<'obs, F>>`,
+//! with `'obs` absent from `Code`, `Workspace`, `Report`, and `Error`) fit
+//! without this crate depending on `softmetric` or owning another message
+//! representation. Soft observations encode erasures natively, so
+//! `decode_soft_into` omits any separate `erased` slice; required
+//! observation geometry and symbol order are documented by the
+//! implementation. On `Ok`, `decode_soft_into` writes the complete hard
+//! decision into `&mut [Symbol<Self::Code>]` and returns
+//! `SoftOutcome<Self::Report>` distinguishing `Verified` (satisfies all
+//! advertised code constraints; convergence is not a bounded-distance
+//! certificate) from `Tentative` (nonconverged hard decision written to
+//! `out`). On `Err`, `out` is unchanged. Posterior and extrinsic
+//! accessors stay inherent methods on concrete workspaces rather than
+//! requirements on the common trait.
 
 use crate::code::{Code, Symbol};
 

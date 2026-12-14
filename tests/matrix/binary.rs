@@ -1,7 +1,7 @@
 //! [`BinaryCode`]: native bit-domain elimination, the typed/packed seam
 //! agreement, tail and dirty-padding behavior, and GF(2) pair validation.
 //!
-//! Typed queries go through the `Elem<Gf2>` traits; packed queries through
+//! Typed queries go through the `Elem<Gf1>` traits; packed queries through
 //! the explicitly named packed entry points. Every claim below compares the
 //! two seams against each other or against hand-computed GF(2) values.
 
@@ -11,9 +11,9 @@ use crate::matrix_common;
 use common::assert_panics;
 use fgf::Elem;
 use gfm::bits::BitMatrix;
-use linear_code::code::{Code, Dimension, Encoder, Membership, Syndrome};
+use linear_code::code::{Code, Dimension, Encoder, Gf1, Membership, Syndrome};
 use linear_code::error::CodeError;
-use linear_code::matrix::{BinaryCode, Gf2, packed_to_word, word_to_packed};
+use linear_code::matrix::{BinaryCode, packed_to_word, word_to_packed};
 use matrix_common::{inverse_permutation, same_binary_subspace};
 
 /// Builds a bit matrix from boolean rows (rectangular input asserted).
@@ -32,11 +32,11 @@ fn bits_matrix(data: &[&[bool]]) -> BitMatrix {
     matrix
 }
 
-fn b(value: bool) -> Elem<Gf2> {
+fn b(value: bool) -> Elem<Gf1> {
     if value {
-        Elem::<Gf2>::ONE
+        Elem::<Gf1>::ONE
     } else {
-        Elem::<Gf2>::ZERO
+        Elem::<Gf1>::ZERO
     }
 }
 
@@ -53,7 +53,7 @@ fn mixed_word(seed: usize, length: usize) -> Vec<bool> {
         .collect()
 }
 
-fn typed_word(bits: &[bool]) -> Vec<Elem<Gf2>> {
+fn typed_word(bits: &[bool]) -> Vec<Elem<Gf1>> {
     bits.iter().map(|&bit| b(bit)).collect()
 }
 
@@ -69,7 +69,7 @@ fn exhaustive_seam_agreement_on_a_small_code() {
     assert_eq!(code.dimension(), 2);
 
     // Oracle: the systematic encoding path over the full GF(2) alphabet.
-    let alphabet = [Elem::<Gf2>::ZERO, Elem::<Gf2>::ONE];
+    let alphabet = [Elem::<Gf1>::ZERO, Elem::<Gf1>::ONE];
     let plan = code
         .systematic(&code.default_information_set())
         .expect("valid");
@@ -122,7 +122,7 @@ fn tail_lengths_and_syndromes_agree_across_seams() {
             .expect("query");
         assert_eq!(typed_member, packed_member, "membership seed {seed}");
 
-        let mut typed_syndrome = vec![Elem::<Gf2>::ZERO; check_count];
+        let mut typed_syndrome = vec![Elem::<Gf1>::ZERO; check_count];
         code.syndrome_into(&word, &mut typed_syndrome, &mut typed_ws)
             .expect("query");
         let mut packed_syndrome = vec![0u8; check_count.div_ceil(8)];
@@ -227,15 +227,15 @@ fn dirty_padding_and_surplus_bytes_are_ignored() {
 #[test]
 fn conversions_are_lsb_first_and_round_trip() {
     // Position 0 is bit 0 of byte 0; position 8 is bit 0 of byte 1.
-    let mut word = vec![Elem::<Gf2>::ZERO; 9];
-    word[0] = Elem::<Gf2>::ONE;
+    let mut word = vec![Elem::<Gf1>::ZERO; 9];
+    word[0] = Elem::<Gf1>::ONE;
     assert_eq!(word_to_packed(&word), vec![0x01, 0x00]);
-    word[0] = Elem::<Gf2>::ZERO;
-    word[8] = Elem::<Gf2>::ONE;
+    word[0] = Elem::<Gf1>::ZERO;
+    word[8] = Elem::<Gf1>::ONE;
     assert_eq!(word_to_packed(&word), vec![0x00, 0x01]);
 
     // A whole byte of ones packs to 0xFF: eight elements, not one symbol 255.
-    let ones = vec![Elem::<Gf2>::ONE; 8];
+    let ones = vec![Elem::<Gf1>::ONE; 8];
     assert_eq!(word_to_packed(&ones), vec![0xFF]);
     assert_eq!(packed_to_word(&[0xFF], 8), ones);
 
@@ -275,7 +275,7 @@ fn redundant_checks_keep_order_in_both_syndromes() {
     assert_eq!(code.check_count(), 3);
 
     let word = typed_word(&[true, false, false]);
-    let mut typed_syndrome = vec![Elem::<Gf2>::ZERO; 3];
+    let mut typed_syndrome = vec![Elem::<Gf1>::ZERO; 3];
     let mut ws = code.workspace().expect("prepares");
     code.syndrome_into(&word, &mut typed_syndrome, &mut ws)
         .expect("query");
@@ -368,7 +368,7 @@ fn systematic_plans_and_encoder_seams_agree() {
     // Information [1, 2]: T = [[1,1,0],[1,0,1]]; m=(1,0) selects row 0.
     let plan = code.systematic(&[1, 2]).expect("nonsingular");
     assert_eq!(plan.information_set(), &[1, 2]);
-    let mut word = vec![Elem::<Gf2>::ZERO; 3];
+    let mut word = vec![Elem::<Gf1>::ZERO; 3];
     let mut enc_ws = plan.encoder_workspace().expect("infallible");
     plan.encode_into(&[b(true), b(false)], &mut word, &mut enc_ws)
         .expect("infallible");
@@ -383,7 +383,7 @@ fn systematic_plans_and_encoder_seams_agree() {
     assert_eq!(packed_out, [0b011]);
 
     // Extraction round trip.
-    let mut message = vec![Elem::<Gf2>::ZERO; 2];
+    let mut message = vec![Elem::<Gf1>::ZERO; 2];
     plan.extract_into(&word, &mut message);
     assert_eq!(message, vec![b(true), b(false)]);
 
@@ -477,7 +477,7 @@ fn binary_code_rejects_wrong_lengths() {
     let plan = code
         .systematic(&code.default_information_set())
         .expect("valid");
-    let z = Elem::<Gf2>::ZERO;
+    let z = Elem::<Gf1>::ZERO;
     let (code, plan) = (&code, &plan);
     assert_panics(vec![
         (

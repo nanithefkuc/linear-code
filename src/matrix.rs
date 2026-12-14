@@ -9,7 +9,7 @@
 //!   residue rows alike.
 //! - [`BinaryCode`] over [`gfm::bits::BitMatrix`] for GF(2), with native
 //!   bit-domain elimination (no dense conversion), a typed scalar seam over
-//!   the canonical degree-one `fgf` field ([`Gf2`]), and explicitly named
+//!   the canonical degree-one `fgf` field ([`Gf1`](crate::code::Gf1)), and explicitly named
 //!   packed-bit entry points. One-byte symbols and packed bits are never
 //!   confused: packed entry points take LSB-first packed buffers in the
 //!   [`fgf::ops::bits`] layout, and [`word_to_packed`] / [`packed_to_word`]
@@ -36,7 +36,7 @@ mod binary;
 mod dense;
 
 pub use binary::{
-    BinaryCode, BinaryEncodeWorkspace, BinarySystematicEncoder, BinaryWorkspace, Gf2,
-    packed_to_word, packed_to_word_into, word_to_packed, word_to_packed_into,
+    BinaryCode, BinaryEncodeWorkspace, BinarySystematicEncoder, BinaryWorkspace, packed_to_word,
+    packed_to_word_into, word_to_packed, word_to_packed_into,
 };
 pub use dense::{DenseCode, DenseEncodeWorkspace, DenseWorkspace, SystematicEncoder};

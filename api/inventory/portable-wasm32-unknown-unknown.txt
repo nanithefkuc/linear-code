@@ -215,6 +215,7 @@ pub type linear_code::code::ZeroCode<F>::Workspace = ()
 pub fn linear_code::code::ZeroCode<F>::check_count(&self) -> usize
 pub fn linear_code::code::ZeroCode<F>::syndrome_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 pub fn linear_code::code::ZeroCode<F>::syndrome_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+pub type linear_code::code::Gf1 = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
 pub type linear_code::code::Symbol<C> = fgf::field::Elem<<C as linear_code::code::Code>::Field>
 pub mod linear_code::decode
 pub trait linear_code::decode::ErasureDecoder

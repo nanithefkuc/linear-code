@@ -22,7 +22,7 @@
 //!
 //! | Module | Contents |
 //! | --- | --- |
-//! | [`code`] | The [`Code`](code::Code), [`Dimension`](code::Dimension), [`Membership`](code::Membership), [`Syndrome`](code::Syndrome), and [`Encoder`](code::Encoder) capabilities; the [`ZeroCode`](code::ZeroCode), [`FullCode`](code::FullCode), and [`Closure`](code::Closure) endpoint/family states. Requires only `fgf`. |
+//! | [`code`] | The [`Code`](code::Code), [`Dimension`](code::Dimension), [`Membership`](code::Membership), [`Syndrome`](code::Syndrome), and [`Encoder`](code::Encoder) capabilities; the [`ZeroCode`](code::ZeroCode), [`FullCode`](code::FullCode), and [`Closure`](code::Closure) endpoint/family states; and the canonical [`Gf1`](code::Gf1) binary field alias. Requires only `fgf`. |
 //! | [`decode`] | The unsealed [`ErasureDecoder`](decode::ErasureDecoder) and [`UniqueDecoder`](decode::UniqueDecoder) interfaces; the settled list/soft designs are documented there as planned additive surface. This crate ships no decoding algorithm. |
 //! | [`operations`] | The field-independent [`CoordinateMap`](operations::CoordinateMap) retained-coordinate mapping with gather/scatter helpers. |
 //! | [`error`] | The [`CodeError`](error::CodeError) taxonomy for checked construction, plan preparation, and operation outcomes. |
@@ -60,22 +60,20 @@
 //! The endpoint states need no matrices at all:
 //!
 //! ```
-//! use fgf::{Elem, FiniteField};
-//! use linear_code::code::{Code, Dimension, FullCode, Membership, ZeroCode};
+//! use fgf::Elem;
+//! use linear_code::code::{Code, Dimension, FullCode, Gf1, Membership, ZeroCode};
 //!
-//! type Gf2 = FiniteField<2, 1>;
-//!
-//! let zero = ZeroCode::<Gf2>::new(3);
+//! let zero = ZeroCode::<Gf1>::new(3);
 //! assert_eq!(zero.length(), 3);
 //! assert_eq!(zero.dimension(), 0);
 //!
 //! let mut ws = zero.membership_workspace().expect("endpoint workspaces are infallible");
-//! assert!(zero.contains(&[Elem::<Gf2>::ZERO; 3], &mut ws).expect("infallible"));
-//! assert!(!zero.contains(&[Elem::<Gf2>::ZERO, Elem::<Gf2>::ZERO, Elem::<Gf2>::ONE], &mut ws).unwrap());
+//! assert!(zero.contains(&[Elem::<Gf1>::ZERO; 3], &mut ws).expect("infallible"));
+//! assert!(!zero.contains(&[Elem::<Gf1>::ZERO, Elem::<Gf1>::ZERO, Elem::<Gf1>::ONE], &mut ws).unwrap());
 //!
-//! let full = FullCode::<Gf2>::new(3);
+//! let full = FullCode::<Gf1>::new(3);
 //! assert_eq!(full.dimension(), 3);
-//! assert!(full.contains(&[Elem::<Gf2>::ONE; 3], &mut ws).unwrap());
+//! assert!(full.contains(&[Elem::<Gf1>::ONE; 3], &mut ws).unwrap());
 //! ```
 #![cfg_attr(doctest, doc = include_str!("../README.md"))]
 #![cfg_attr(not(feature = "std"), no_std)]

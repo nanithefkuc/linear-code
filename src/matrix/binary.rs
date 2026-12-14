@@ -3,7 +3,8 @@
 //!
 //! Elimination is native to the bit domain: [`gfm::bits::BitMatrix`] with
 //! [`gfm::bits::Ple`], never a conversion to or from dense storage. The
-//! typed scalar seam uses the canonical degree-one `fgf` field [`Gf2`], the
+//! typed scalar seam uses the canonical degree-one `fgf` field
+//! [`Gf1`](crate::code::Gf1), the
 //! same presentation the `fgf` bit-domain kernels return. Packed entry
 //! points take and return LSB-first buffers in the [`fgf::ops::bits`]
 //! layout; padding bits past the declared count are ignored on input, and
@@ -22,21 +23,13 @@
 use alloc::{sync::Arc, vec, vec::Vec};
 use core::convert::Infallible;
 
+use fgf::Elem;
 use fgf::ops::bits;
-use fgf::{Elem, FiniteField, binary::Polynomial};
 use gfm::bits::{BitMatrix, Ple, PleScratch};
 
-use crate::code::{Code, Dimension, Encoder, Membership, Symbol, Syndrome};
+use crate::code::{Code, Dimension, Encoder, Gf1, Membership, Symbol, Syndrome};
 use crate::error::CodeError;
 use crate::operations::{CoordinateMap, validate_coordinates};
-
-/// The canonical degree-one `fgf` field: GF(2) as `GF(2)[x]/(x+1)`.
-///
-/// This is the presentation the `fgf` bit-domain kernels return from
-/// [`fgf::ops::bits::dot_product`], so packed and typed seams of
-/// [`BinaryCode`] agree by element identity, not by conversion. Degree one
-/// carries no byte lane; elements are `0` and `1` only.
-pub type Gf2 = FiniteField<2, 1, Polynomial<3>>;
 
 /// Asserts a packed buffer holds at least `bit_count` live bits. Surplus
 /// bytes and dirty padding beyond the count are ignored downstream.
@@ -779,7 +772,7 @@ fn write_packed_dots(checks: &BitMatrix, word: &[u8], width: usize, out: &mut [u
 }
 
 impl Code for BinaryCode {
-    type Field = Gf2;
+    type Field = Gf1;
 
     fn length(&self) -> usize {
         self.n
@@ -910,7 +903,7 @@ impl Syndrome for BinaryCode {
 
 /// Writes one syndrome entry per check row using the SIMD bit dot-product
 /// kernel. `out.len()` must equal `checks.rows()`.
-fn write_typed_dots(checks: &BitMatrix, packed_word: &[u8], width: usize, out: &mut [Elem<Gf2>]) {
+fn write_typed_dots(checks: &BitMatrix, packed_word: &[u8], width: usize, out: &mut [Elem<Gf1>]) {
     debug_assert_eq!(out.len(), checks.rows());
     for (row, output) in out.iter_mut().enumerate() {
         *output = bits::dot_product(checks.row(row), packed_word, width);
@@ -925,7 +918,7 @@ fn write_typed_dots(checks: &BitMatrix, packed_word: &[u8], width: usize, out: &
 /// # Panics
 ///
 /// Panics when `out` is shorter than `word.len()` live bits.
-pub fn word_to_packed_into(word: &[Elem<Gf2>], out: &mut [u8]) {
+pub fn word_to_packed_into(word: &[Elem<Gf1>], out: &mut [u8]) {
     check_packed_width("word_to_packed_into", out, word.len());
     let live = bits::bytes_for(word.len());
     out[..live].fill(0);
@@ -941,7 +934,7 @@ pub fn word_to_packed_into(word: &[Elem<Gf2>], out: &mut [u8]) {
 ///
 /// Nonzero elements become one bits; the field has only `0` and `1`.
 #[must_use]
-pub fn word_to_packed(word: &[Elem<Gf2>]) -> Vec<u8> {
+pub fn word_to_packed(word: &[Elem<Gf1>]) -> Vec<u8> {
     let mut packed = vec![0u8; bits::bytes_for(word.len())];
     word_to_packed_into(word, &mut packed);
     packed
@@ -953,13 +946,13 @@ pub fn word_to_packed(word: &[Elem<Gf2>]) -> Vec<u8> {
 /// # Panics
 ///
 /// Panics when `packed` is shorter than `out.len()` live bits.
-pub fn packed_to_word_into(packed: &[u8], out: &mut [Elem<Gf2>]) {
+pub fn packed_to_word_into(packed: &[u8], out: &mut [Elem<Gf1>]) {
     check_packed_width("packed_to_word_into", packed, out.len());
     for (position, slot) in out.iter_mut().enumerate() {
         *slot = if packed[position / 8] & (1 << (position % 8)) != 0 {
-            Elem::<Gf2>::ONE
+            Elem::<Gf1>::ONE
         } else {
-            Elem::<Gf2>::ZERO
+            Elem::<Gf1>::ZERO
         };
     }
 }
@@ -971,8 +964,8 @@ pub fn packed_to_word_into(packed: &[u8], out: &mut [Elem<Gf2>]) {
 ///
 /// Panics when the buffer is shorter than `len` live bits.
 #[must_use]
-pub fn packed_to_word(packed: &[u8], len: usize) -> Vec<Elem<Gf2>> {
-    let mut word = vec![Elem::<Gf2>::ZERO; len];
+pub fn packed_to_word(packed: &[u8], len: usize) -> Vec<Elem<Gf1>> {
+    let mut word = vec![Elem::<Gf1>::ZERO; len];
     packed_to_word_into(packed, &mut word);
     word
 }
@@ -1081,7 +1074,7 @@ impl BinarySystematicEncoder<'_> {
     ///
     /// Panics when `word.len()` differs from the code length or `out.len()`
     /// from the information-set size.
-    pub fn extract_into(&self, word: &[Elem<Gf2>], out: &mut [Elem<Gf2>]) {
+    pub fn extract_into(&self, word: &[Elem<Gf1>], out: &mut [Elem<Gf1>]) {
         assert_eq!(
             word.len(),
             self.code.length(),

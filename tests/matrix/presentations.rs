@@ -17,7 +17,7 @@ use linear_code::error::CodeError;
 use linear_code::matrix::DenseCode;
 use matrix_common::same_dense_subspace;
 
-type Gf2 = FiniteField<2, 1>;
+type Fp2 = FiniteField<2, 1>;
 type Gf5 = FiniteField<5, 1>;
 
 /// Builds a dense matrix from typed rows (rectangular input asserted).
@@ -34,8 +34,8 @@ fn matrix_from_elems<F: fgf::FieldBuffer>(data: &[Vec<Elem<F>>]) -> Matrix<F> {
     matrix
 }
 
-fn e2(value: u64) -> Elem<Gf2> {
-    Elem::<Gf2>::from_residue(value).expect("residue below 2")
+fn e2(value: u64) -> Elem<Fp2> {
+    Elem::<Fp2>::from_residue(value).expect("residue below 2")
 }
 
 fn e5(value: u64) -> Elem<Gf5> {
@@ -113,7 +113,7 @@ fn redundant_checks_preserve_order_and_count() {
     assert_eq!(code.dimension(), 1);
     assert_eq!(code.check_count(), 3, "stored rows, not n - k");
 
-    let mut syndrome = vec![Elem::<Gf2>::ZERO; code.check_count()];
+    let mut syndrome = vec![Elem::<Fp2>::ZERO; code.check_count()];
     code.syndrome_into(
         &[e2(1), e2(0), e2(0)],
         &mut syndrome,
@@ -224,7 +224,7 @@ fn pair_validation_covers_every_checked_condition() {
 fn endpoint_states_are_explicit_and_complete() {
     // Zero code from an all-zero (but positively shaped) generator.
     let zero =
-        DenseCode::from_generator(Matrix::<Gf2>::zeros(2, 3).expect("geometry")).expect("valid");
+        DenseCode::from_generator(Matrix::<Fp2>::zeros(2, 3).expect("geometry")).expect("valid");
     assert_eq!(zero.length(), 3);
     assert_eq!(zero.dimension(), 0);
     let mut workspace = zero.workspace().expect("prepares");
@@ -245,7 +245,7 @@ fn endpoint_states_are_explicit_and_complete() {
 
     // Full space from an empty check set.
     let full =
-        DenseCode::from_parity_check(Matrix::<Gf2>::zeros(0, 3).expect("geometry")).expect("ok");
+        DenseCode::from_parity_check(Matrix::<Fp2>::zeros(0, 3).expect("geometry")).expect("ok");
     assert_eq!(full.dimension(), 3);
     assert_eq!(full.check_count(), 0);
     assert!(
@@ -259,19 +259,19 @@ fn endpoint_states_are_explicit_and_complete() {
     // Full-rank checks define the zero code while retaining their rows;
     // full-rank generators normalize to the full space.
     let collapsed =
-        DenseCode::from_parity_check(Matrix::<Gf2>::identity(3).expect("geometry")).expect("valid");
+        DenseCode::from_parity_check(Matrix::<Fp2>::identity(3).expect("geometry")).expect("valid");
     assert_eq!(collapsed.dimension(), 0);
     let expanded =
-        DenseCode::from_generator(Matrix::<Gf2>::identity(3).expect("geometry")).expect("valid");
+        DenseCode::from_generator(Matrix::<Fp2>::identity(3).expect("geometry")).expect("valid");
     assert_eq!(expanded.dimension(), 3);
 
     // Length zero on both paths.
     let zero_length_g =
-        DenseCode::from_generator(Matrix::<Gf2>::zeros(1, 0).expect("geometry")).expect("ok");
+        DenseCode::from_generator(Matrix::<Fp2>::zeros(1, 0).expect("geometry")).expect("ok");
     assert_eq!(zero_length_g.length(), 0);
     assert_eq!(zero_length_g.dimension(), 0);
     let zero_length_h =
-        DenseCode::from_parity_check(Matrix::<Gf2>::zeros(1, 0).expect("geometry")).expect("ok");
+        DenseCode::from_parity_check(Matrix::<Fp2>::zeros(1, 0).expect("geometry")).expect("ok");
     assert_eq!(zero_length_h.length(), 0);
     assert!(
         zero_length_g
@@ -331,7 +331,7 @@ fn wide_binary_extension_axis() {
 #[test]
 fn workspaces_reuse_across_distinct_same_geometry_plans() {
     let spans = [[1u64, 1, 0], [1, 0, 1], [0, 1, 1]];
-    let codes: Vec<DenseCode<Gf2>> = spans
+    let codes: Vec<DenseCode<Fp2>> = spans
         .iter()
         .map(|span| {
             DenseCode::from_generator(matrix_from_elems(&[vec![
@@ -385,7 +385,7 @@ fn workspaces_reuse_across_distinct_same_geometry_plans() {
     // plans derive their checks inside the workspace.
     let code = &codes[0];
     let mut syndrome_shared = code.workspace().expect("prepares");
-    let mut out = vec![Elem::<Gf2>::ZERO; code.check_count()];
+    let mut out = vec![Elem::<Fp2>::ZERO; code.check_count()];
     code.syndrome_into(&[e2(1), e2(1), e2(0)], &mut out, &mut syndrome_shared)
         .expect("query");
     assert_eq!(out, vec![e2(0); out.len()], "a codeword has zero syndrome");
@@ -512,7 +512,7 @@ fn zero_width_checks_preserve_the_supplied_equations() {
     assert!(dense.contains(&[], &mut dense_ws).unwrap());
     assert!(binary.contains(&[], &mut binary_ws).unwrap());
     let mut dense_out = [e5(1); 3];
-    let mut binary_out = [Elem::<linear_code::matrix::Gf2>::ONE; 3];
+    let mut binary_out = [Elem::<linear_code::code::Gf1>::ONE; 3];
     dense
         .syndrome_into(&[], &mut dense_out, &mut dense_ws)
         .unwrap();
@@ -520,7 +520,7 @@ fn zero_width_checks_preserve_the_supplied_equations() {
         .syndrome_into(&[], &mut binary_out, &mut binary_ws)
         .unwrap();
     assert_eq!(dense_out, [e5(0); 3]);
-    assert_eq!(binary_out, [Elem::<linear_code::matrix::Gf2>::ZERO; 3]);
+    assert_eq!(binary_out, [Elem::<linear_code::code::Gf1>::ZERO; 3]);
     assert_eq!(dense.permute(&[]).0.check_count(), 3);
     assert_eq!(binary.permute(&[]).0.check_count(), 3);
     assert_eq!(dense.parity_check().unwrap().rows(), 3);

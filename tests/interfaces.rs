@@ -13,19 +13,21 @@ use core::convert::Infallible;
 
 use common::assert_panics;
 
-use fgf::{Elem, FiniteField};
+use fgf::Elem;
 use linear_code::code::{
-    Closure, Code, Dimension, Encoder, FamilyWorkspace, FullCode, Membership, Symbol, Syndrome,
-    ZeroCode,
+    Closure, Code, Dimension, Encoder, FamilyWorkspace, FullCode, Gf1, Membership, Symbol,
+    Syndrome, ZeroCode,
 };
 use linear_code::decode::{ErasureDecoder, UniqueDecoder};
 use linear_code::error::CodeError;
 use linear_code::operations::CoordinateMap;
 
-type Gf2 = FiniteField<2, 1>;
-
-fn e(value: u64) -> Elem<Gf2> {
-    Elem::<Gf2>::from_residue(value).expect("residue below 2")
+fn e(value: u64) -> Elem<Gf1> {
+    match value {
+        0 => Elem::<Gf1>::ZERO,
+        1 => Elem::<Gf1>::ONE,
+        _ => panic!("residue below 2, got {value}"),
+    }
 }
 
 /// A toy family code of length 3 over GF(2) whose only codewords are the
@@ -38,7 +40,7 @@ fn e(value: u64) -> Elem<Gf2> {
 struct ToyParity;
 
 impl Code for ToyParity {
-    type Field = Gf2;
+    type Field = Gf1;
 
     fn length(&self) -> usize {
         3
@@ -53,7 +55,7 @@ impl Membership for ToyParity {
         Ok(())
     }
 
-    fn contains(&self, word: &[Elem<Gf2>], _workspace: &mut ()) -> Result<bool, Infallible> {
+    fn contains(&self, word: &[Elem<Gf1>], _workspace: &mut ()) -> Result<bool, Infallible> {
         assert_eq!(word.len(), 3, "ToyParity::contains: wrong word length");
         Ok(word[0] == word[1] && word[1] == word[2])
     }
@@ -73,8 +75,8 @@ impl Syndrome for ToyParity {
 
     fn syndrome_into(
         &self,
-        word: &[Elem<Gf2>],
-        out: &mut [Elem<Gf2>],
+        word: &[Elem<Gf1>],
+        out: &mut [Elem<Gf1>],
         _workspace: &mut (),
     ) -> Result<(), Infallible> {
         assert_eq!(word.len(), 3, "ToyParity::syndrome_into: wrong word length");
@@ -107,9 +109,9 @@ struct BruteToy {
 
 /// Shared body: find the constant codeword agreeing with every survivor.
 fn recover_constant(
-    received: &[Elem<Gf2>],
+    received: &[Elem<Gf1>],
     erased: &[usize],
-    out: &mut [Elem<Gf2>],
+    out: &mut [Elem<Gf1>],
 ) -> Result<usize, OracleError> {
     assert_eq!(received.len(), 3, "received must be a full word");
     assert_eq!(out.len(), 3, "output must be a full word");
@@ -125,7 +127,7 @@ fn recover_constant(
         );
         is_erased[coordinate] = true;
     }
-    for candidate in [Elem::<Gf2>::ZERO, Elem::<Gf2>::ONE] {
+    for candidate in [Elem::<Gf1>::ZERO, Elem::<Gf1>::ONE] {
         let consistent = (0..3).all(|i| is_erased[i] || received[i] == candidate);
         if consistent {
             for slot in out.iter_mut() {
@@ -191,8 +193,8 @@ impl UniqueDecoder for BruteToy {
 /// Endpoint capabilities, including length zero and the structural panics.
 #[test]
 fn endpoint_capabilities_and_boundaries() {
-    let zero = ZeroCode::<Gf2>::new(3);
-    let full = FullCode::<Gf2>::new(3);
+    let zero = ZeroCode::<Gf1>::new(3);
+    let full = FullCode::<Gf1>::new(3);
     assert_eq!(zero.length(), 3);
     assert_eq!(zero.dimension(), 0);
     assert_eq!(full.dimension(), 3);
@@ -213,8 +215,8 @@ fn endpoint_capabilities_and_boundaries() {
         .expect("infallible");
 
     // Length zero on both sides, with empty words and empty syndromes.
-    let zero0 = ZeroCode::<Gf2>::new(0);
-    let full0 = FullCode::<Gf2>::new(0);
+    let zero0 = ZeroCode::<Gf1>::new(0);
+    let full0 = FullCode::<Gf1>::new(0);
     Membership::membership_workspace(&zero0).expect("infallible");
     assert!(zero0.contains(&[], &mut ()).expect("infallible"));
     assert!(full0.contains(&[], &mut ()).expect("infallible"));
@@ -239,7 +241,7 @@ fn endpoint_capabilities_and_boundaries() {
 #[test]
 #[should_panic(expected = "expected 3")]
 fn wrong_word_length_panics_with_context() {
-    let zero = ZeroCode::<Gf2>::new(3);
+    let zero = ZeroCode::<Gf1>::new(3);
     Membership::membership_workspace(&zero).expect("infallible");
     let _ = zero.contains(&[e(0), e(0)], &mut ());
 }
@@ -247,7 +249,7 @@ fn wrong_word_length_panics_with_context() {
 #[test]
 #[should_panic(expected = "message")]
 fn wrong_message_length_panics_with_context() {
-    let full = FullCode::<Gf2>::new(3);
+    let full = FullCode::<Gf1>::new(3);
     let mut word = vec![e(0); 3];
     Encoder::encoder_workspace(&full).expect("infallible");
     let _ = full.encode_into(&[e(1)], &mut word, &mut ());
@@ -367,10 +369,10 @@ fn recoverability_is_code_dependent() {
     // Over the full code every survivor pattern extends to a codeword: the
     // erased slots are filled with zero and the call always succeeds.
     struct BruteFull {
-        code: FullCode<Gf2>,
+        code: FullCode<Gf1>,
     }
     impl ErasureDecoder for BruteFull {
-        type Code = FullCode<Gf2>;
+        type Code = FullCode<Gf1>;
         type Workspace = ();
         type Error = OracleError;
         type Report = usize;
@@ -393,7 +395,7 @@ fn recoverability_is_code_dependent() {
             assert_eq!(received.len(), 3, "received must be a full word");
             assert_eq!(out.len(), 3, "output must be a full word");
             for slot in out.iter_mut() {
-                *slot = Elem::<Gf2>::ZERO;
+                *slot = Elem::<Gf1>::ZERO;
             }
             for (position, value) in received.iter().enumerate() {
                 if !erased.contains(&position) {
@@ -415,10 +417,10 @@ fn recoverability_is_code_dependent() {
 
     // Over the zero code any nonzero survivor is inconsistent.
     struct BruteZero {
-        code: ZeroCode<Gf2>,
+        code: ZeroCode<Gf1>,
     }
     impl ErasureDecoder for BruteZero {
-        type Code = ZeroCode<Gf2>;
+        type Code = ZeroCode<Gf1>;
         type Workspace = ();
         type Error = OracleError;
         type Report = usize;
@@ -442,7 +444,7 @@ fn recoverability_is_code_dependent() {
             assert_eq!(out.len(), 3, "output must be a full word");
             if received.iter().all(|value| value.is_zero()) {
                 for slot in out.iter_mut() {
-                    *slot = Elem::<Gf2>::ZERO;
+                    *slot = Elem::<Gf1>::ZERO;
                 }
                 Ok(erased.len())
             } else {
@@ -577,10 +579,10 @@ fn membership_through_symbol<C: Membership>(
 
 #[test]
 fn symbol_alias_serves_generic_consumers() {
-    let full = FullCode::<Gf2>::new(2);
+    let full = FullCode::<Gf1>::new(2);
     Membership::membership_workspace(&full).expect("infallible");
     assert!(membership_through_symbol(&full, &[e(1), e(0)], &mut ()).expect("i"));
-    let zero = ZeroCode::<Gf2>::new(2);
+    let zero = ZeroCode::<Gf1>::new(2);
     Membership::membership_workspace(&zero).expect("infallible");
     assert!(membership_through_symbol(&zero, &[e(0), e(0)], &mut ()).expect("i"));
     assert!(!membership_through_symbol(&zero, &[e(0), e(1)], &mut ()).expect("i"));
@@ -591,8 +593,8 @@ fn symbol_alias_serves_generic_consumers() {
 /// itself.
 #[test]
 fn endpoint_identity_and_debug() {
-    let zero = ZeroCode::<Gf2>::new(3);
-    let full = FullCode::<Gf2>::new(3);
+    let zero = ZeroCode::<Gf1>::new(3);
+    let full = FullCode::<Gf1>::new(3);
     assert_eq!(zero, ZeroCode::new(3));
     assert_ne!(zero, ZeroCode::new(4));
     assert_eq!(full, FullCode::new(3));
@@ -614,7 +616,7 @@ fn endpoint_identity_and_debug() {
 /// dimension, compares variant-wise, and clones into an equal value.
 #[test]
 fn closure_forwards_dimension_equality_and_debug() {
-    type Family = FullCode<Gf2>;
+    type Family = FullCode<Gf1>;
     let family: Closure<Family> = Closure::Family(FullCode::new(3));
     let zero: Closure<Family> = Closure::Zero(ZeroCode::new(3));
     let full: Closure<Family> = Closure::Full(FullCode::new(3));
@@ -676,9 +678,9 @@ fn closure_full_syndrome_with_family_workspace_panics() {
 /// operation and the offending and expected sizes (the `A3` classification).
 #[test]
 fn endpoint_codes_reject_wrong_lengths() {
-    let zero = ZeroCode::<Gf2>::new(3);
-    let full = FullCode::<Gf2>::new(3);
-    let z = Elem::<Gf2>::ZERO;
+    let zero = ZeroCode::<Gf1>::new(3);
+    let full = FullCode::<Gf1>::new(3);
+    let z = Elem::<Gf1>::ZERO;
     assert_panics(vec![
         (
             "ZeroCode::syndrome_into: word has length 2, expected 3".to_owned(),
@@ -735,7 +737,7 @@ fn endpoint_codes_reject_wrong_lengths() {
 #[test]
 fn coordinate_maps_reject_wrong_lengths() {
     let map = CoordinateMap::new(4, vec![0, 2]);
-    let z = Elem::<Gf2>::ZERO;
+    let z = Elem::<Gf1>::ZERO;
     assert_panics(vec![
         (
             "CoordinateMap::gather_into: output has length 3, expected the new length 2".to_owned(),

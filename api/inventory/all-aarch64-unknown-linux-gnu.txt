@@ -261,6 +261,7 @@ pub type linear_code::matrix::DenseCode<F>::Workspace = linear_code::matrix::Den
 pub fn linear_code::matrix::DenseCode<F>::check_count(&self) -> usize
 pub fn linear_code::matrix::DenseCode<F>::syndrome_into(&self, &[linear_code::code::Symbol<Self>], &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), linear_code::error::CodeError>
 pub fn linear_code::matrix::DenseCode<F>::syndrome_workspace(&self) -> core::result::Result<linear_code::matrix::DenseWorkspace<F>, linear_code::error::CodeError>
+pub type linear_code::code::Gf1 = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
 pub type linear_code::code::Symbol<C> = fgf::field::Elem<<C as linear_code::code::Code>::Field>
 pub mod linear_code::decode
 pub trait linear_code::decode::ErasureDecoder
@@ -373,7 +374,7 @@ impl core::panic::unwind_safe::UnwindSafe for linear_code::matrix::BinaryEncodeW
 pub struct linear_code::matrix::BinarySystematicEncoder<'a>
 impl linear_code::matrix::BinarySystematicEncoder<'_>
 pub fn linear_code::matrix::BinarySystematicEncoder<'_>::encode_into_packed(&self, &[u8], &mut [u8])
-pub fn linear_code::matrix::BinarySystematicEncoder<'_>::extract_into(&self, &[fgf::field::Elem<linear_code::matrix::Gf2>], &mut [fgf::field::Elem<linear_code::matrix::Gf2>])
+pub fn linear_code::matrix::BinarySystematicEncoder<'_>::extract_into(&self, &[fgf::field::Elem<linear_code::code::Gf1>], &mut [fgf::field::Elem<linear_code::code::Gf1>])
 pub fn linear_code::matrix::BinarySystematicEncoder<'_>::information_set(&self) -> &[usize]
 impl linear_code::code::Encoder for linear_code::matrix::BinarySystematicEncoder<'_>
 pub type linear_code::matrix::BinarySystematicEncoder<'_>::Code = linear_code::matrix::BinaryCode
@@ -494,11 +495,10 @@ impl<'a, F> core::marker::Unpin for linear_code::matrix::SystematicEncoder<'a, F
 impl<'a, F> core::marker::UnsafeUnpin for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::marker::UnsafeUnpin, gfm::dense::matrix::Matrix<F>: core::marker::UnsafeUnpin
 impl<'a, F> core::panic::unwind_safe::RefUnwindSafe for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::panic::unwind_safe::RefUnwindSafe, gfm::dense::matrix::Matrix<F>: core::panic::unwind_safe::RefUnwindSafe
 impl<'a, F> core::panic::unwind_safe::UnwindSafe for linear_code::matrix::SystematicEncoder<'a, F> where &'a linear_code::matrix::DenseCode<F>: core::panic::unwind_safe::UnwindSafe, gfm::dense::matrix::Matrix<F>: core::panic::unwind_safe::UnwindSafe
-pub fn linear_code::matrix::packed_to_word(&[u8], usize) -> alloc::vec::Vec<fgf::field::Elem<linear_code::matrix::Gf2>>
-pub fn linear_code::matrix::packed_to_word_into(&[u8], &mut [fgf::field::Elem<linear_code::matrix::Gf2>])
-pub fn linear_code::matrix::word_to_packed(&[fgf::field::Elem<linear_code::matrix::Gf2>]) -> alloc::vec::Vec<u8>
-pub fn linear_code::matrix::word_to_packed_into(&[fgf::field::Elem<linear_code::matrix::Gf2>], &mut [u8])
-pub type linear_code::matrix::Gf2 = fgf::field::finite_field::FiniteField<2, 1, fgf::field::binary::poly::Polynomial<3>>
+pub fn linear_code::matrix::packed_to_word(&[u8], usize) -> alloc::vec::Vec<fgf::field::Elem<linear_code::code::Gf1>>
+pub fn linear_code::matrix::packed_to_word_into(&[u8], &mut [fgf::field::Elem<linear_code::code::Gf1>])
+pub fn linear_code::matrix::word_to_packed(&[fgf::field::Elem<linear_code::code::Gf1>]) -> alloc::vec::Vec<u8>
+pub fn linear_code::matrix::word_to_packed_into(&[fgf::field::Elem<linear_code::code::Gf1>], &mut [u8])
 pub mod linear_code::operations
 pub struct linear_code::operations::CoordinateMap
 impl linear_code::operations::CoordinateMap

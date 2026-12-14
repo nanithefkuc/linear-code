@@ -12,9 +12,9 @@ use fgf::{
 };
 use gfm::bits::BitMatrix;
 use gfm::dense::Matrix;
-use linear_code::code::{Encoder, Membership, Syndrome};
+use linear_code::code::{Encoder, Gf1, Membership, Syndrome};
 use linear_code::matrix::{
-    BinaryCode, DenseCode, Gf2, packed_to_word_into, word_to_packed, word_to_packed_into,
+    BinaryCode, DenseCode, packed_to_word_into, word_to_packed, word_to_packed_into,
 };
 
 struct CountingAlloc;
@@ -178,12 +178,12 @@ fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
     let info = code.default_information_set();
     let encoder = code.systematic(&info).unwrap();
 
-    let message: Vec<Elem<Gf2>> = (0..k)
+    let message: Vec<Elem<Gf1>> = (0..k)
         .map(|i| {
             if (i * 5 + 1) % 3 == 0 {
-                Elem::<Gf2>::ONE
+                Elem::<Gf1>::ONE
             } else {
-                Elem::<Gf2>::ZERO
+                Elem::<Gf1>::ZERO
             }
         })
         .collect();
@@ -193,9 +193,9 @@ fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
     let mut gen_ws = code.workspace().unwrap();
     let mut chk_ws = check_code.workspace().unwrap();
 
-    let mut word = vec![Elem::<Gf2>::ZERO; n];
+    let mut word = vec![Elem::<Gf1>::ZERO; n];
     let mut packed_word = vec![0u8; ops::bits::bytes_for(n)];
-    let mut syndrome = vec![Elem::<Gf2>::ZERO; code.check_count()];
+    let mut syndrome = vec![Elem::<Gf1>::ZERO; code.check_count()];
     let mut packed_syndrome = vec![0u8; ops::bits::bytes_for(code.check_count())];
 
     // Steady state: one unmeasured call first initializes any one-time lazy
@@ -212,7 +212,7 @@ fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
     assert_zero_allocs("BinarySystematicEncoder::encode_into_packed", || {
         encoder.encode_into_packed(&packed_msg, &mut packed_word);
     });
-    let mut roundtrip = vec![Elem::<Gf2>::ZERO; n];
+    let mut roundtrip = vec![Elem::<Gf1>::ZERO; n];
     assert_zero_allocs("packed_to_word_into", || {
         packed_to_word_into(&packed_word, &mut roundtrip);
     });
@@ -241,7 +241,7 @@ fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
     assert!(ops::bits::is_zero(&packed_syndrome, code.check_count()));
 
     let mut corrupt = word.clone();
-    corrupt[0] += Elem::<Gf2>::ONE;
+    corrupt[0] += Elem::<Gf1>::ONE;
     let corrupt_packed = word_to_packed(&corrupt);
 
     assert_zero_allocs("BinaryCode(Check)::contains", || {
@@ -264,7 +264,7 @@ fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
             .syndrome_into_packed(&corrupt_packed, &mut packed_syndrome, &mut chk_ws)
             .unwrap();
     });
-    let mut syn_from_packed = vec![Elem::<Gf2>::ZERO; check_code.check_count()];
+    let mut syn_from_packed = vec![Elem::<Gf1>::ZERO; check_code.check_count()];
     packed_to_word_into(&packed_syndrome, &mut syn_from_packed);
     assert_eq!(syndrome, syn_from_packed);
     assert!(syndrome.iter().any(|e| !e.is_zero()));

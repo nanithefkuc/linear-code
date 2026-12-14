@@ -12,8 +12,8 @@ use fgf::{
 };
 use gfm::bits::BitMatrix;
 use gfm::dense::Matrix;
-use linear_code::code::{Encoder, Syndrome};
-use linear_code::matrix::{BinaryCode, DenseCode, Gf2, word_to_packed};
+use linear_code::code::{Encoder, Gf1, Syndrome};
+use linear_code::matrix::{BinaryCode, DenseCode, word_to_packed};
 
 type Gf256 = FiniteField<2, 8, Polynomial<RS>>;
 
@@ -68,8 +68,8 @@ fn scalar_dense_syndrome(checks: &Matrix<Gf256>, word: &[Elem<Gf256>], out: &mut
     }
 }
 
-fn scalar_binary_encode(transform: &BitMatrix, message: &[Elem<Gf2>], out: &mut [Elem<Gf2>]) {
-    out.fill(Elem::<Gf2>::ZERO);
+fn scalar_binary_encode(transform: &BitMatrix, message: &[Elem<Gf1>], out: &mut [Elem<Gf1>]) {
+    out.fill(Elem::<Gf1>::ZERO);
     for (row, &coeff) in message.iter().enumerate() {
         if coeff.is_zero() {
             continue;
@@ -82,9 +82,9 @@ fn scalar_binary_encode(transform: &BitMatrix, message: &[Elem<Gf2>], out: &mut 
     }
 }
 
-fn scalar_binary_syndrome(checks: &BitMatrix, word: &[Elem<Gf2>], out: &mut [Elem<Gf2>]) {
+fn scalar_binary_syndrome(checks: &BitMatrix, word: &[Elem<Gf1>], out: &mut [Elem<Gf1>]) {
     for (row, slot) in out.iter_mut().enumerate() {
-        let mut acc = Elem::<Gf2>::ZERO;
+        let mut acc = Elem::<Gf1>::ZERO;
         for (col, &val) in word.iter().enumerate() {
             if checks.get(row, col) {
                 acc = acc.add(val);
@@ -193,12 +193,12 @@ fn bench_binary_gf2(c: &mut Criterion) {
     let info = code.default_information_set();
     let encoder = code.systematic(&info).unwrap();
 
-    let message: Vec<Elem<Gf2>> = (0..k)
+    let message: Vec<Elem<Gf1>> = (0..k)
         .map(|i| {
             if (i * 5 + 1) % 3 == 0 {
-                Elem::<Gf2>::ONE
+                Elem::<Gf1>::ONE
             } else {
-                Elem::<Gf2>::ZERO
+                Elem::<Gf1>::ZERO
             }
         })
         .collect();
@@ -206,14 +206,14 @@ fn bench_binary_gf2(c: &mut Criterion) {
 
     let mut enc_ws = encoder.encoder_workspace().unwrap();
     let mut chk_ws = check_code.workspace().unwrap();
-    let mut word = vec![Elem::<Gf2>::ZERO; n];
+    let mut word = vec![Elem::<Gf1>::ZERO; n];
     let mut packed_word = vec![0u8; ops::bits::bytes_for(n)];
     encoder
         .encode_into(&message, &mut word, &mut enc_ws)
         .unwrap();
     encoder.encode_into_packed(&packed_msg, &mut packed_word);
 
-    let mut syndrome = vec![Elem::<Gf2>::ZERO; check_code.check_count()];
+    let mut syndrome = vec![Elem::<Gf1>::ZERO; check_code.check_count()];
     let mut packed_syndrome = vec![0u8; ops::bits::bytes_for(check_code.check_count())];
 
     let mut group = c.benchmark_group("binary_gf2_1024_512");

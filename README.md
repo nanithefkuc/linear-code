@@ -27,13 +27,13 @@ The minimum supported Rust version is 1.93, edition 2024:
 
 ```toml
 [dependencies]
-linear-code = "=0.1.0"
-fgf = "=4.4.0"
+linear-code = "=0.2.0"
+fgf = "=4.5.0"
 ```
 
 The exact pins keep one compatible `fgf` identity resolving across the
 ecosystem consumers; enabling the `matrix` feature additionally resolves
-`gfm = "=2.2.2"`. Setting `default-features = false` on every dependency
+`gfm = "=2.2.3"`. Setting `default-features = false` on every dependency
 selects the `no_std` plus `alloc` surface.
 
 ## Modules
@@ -43,7 +43,7 @@ facades; there are no root re-exports.
 
 | Module | Contents |
 | --- | --- |
-| `code` | `Code`, `Dimension`, `Membership`, `Syndrome`, `Encoder`; `ZeroCode`, `FullCode`, `Closure` |
+| `code` | `Code`, `Dimension`, `Membership`, `Syndrome`, `Encoder`; `ZeroCode`, `FullCode`, `Closure`; `Gf1` |
 | `decode` | `ErasureDecoder`, `UniqueDecoder` interfaces (no algorithms) |
 | `operations` | `CoordinateMap` retained-coordinate mappings with gather/scatter |
 | `error` | `CodeError`, the checked-outcome taxonomy |
@@ -72,14 +72,12 @@ and leave caller output unchanged on failure.
 ## Example
 
 ```rust
-use fgf::{Elem, FiniteField};
-use linear_code::code::{Code, Dimension, FullCode, Membership, ZeroCode};
+use fgf::Elem;
+use linear_code::code::{Code, Dimension, FullCode, Gf1, Membership, ZeroCode};
 
-type Gf2 = FiniteField<2, 1>;
-
-let zero = ZeroCode::<Gf2>::new(3);
+let zero = ZeroCode::<Gf1>::new(3);
 assert_eq!(zero.dimension(), 0);
-let full = FullCode::<Gf2>::new(3);
+let full = FullCode::<Gf1>::new(3);
 assert_eq!(full.dimension(), 3);
 ```
 

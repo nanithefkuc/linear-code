@@ -43,7 +43,7 @@ pub fn same_dense_subspace<F: FieldBuffer>(a: &DenseCode<F>, b: &DenseCode<F>) -
 }
 
 /// Rows of a binary code's materialized generator, as typed words.
-fn binary_rows(code: &BinaryCode) -> Vec<Vec<Elem<linear_code::matrix::Gf2>>> {
+fn binary_rows(code: &BinaryCode) -> Vec<Vec<Elem<linear_code::code::Gf1>>> {
     let generator = code.generator().expect("test generator materialization");
     (0..generator.rows())
         .map(|row| {
@@ -61,7 +61,7 @@ fn binary_rows(code: &BinaryCode) -> Vec<Vec<Elem<linear_code::matrix::Gf2>>> {
 }
 
 /// Every word of `rows` lies in `code`.
-fn binary_all_contained(rows: &[Vec<Elem<linear_code::matrix::Gf2>>], code: &BinaryCode) -> bool {
+fn binary_all_contained(rows: &[Vec<Elem<linear_code::code::Gf1>>], code: &BinaryCode) -> bool {
     let mut workspace = code.workspace().expect("membership workspace prepares");
     rows.iter().all(|row| {
         code.contains(row, &mut workspace)

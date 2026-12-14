@@ -95,14 +95,14 @@ dimensions — the old `k` is never silently pinned.
 - **Packed/typed seam discipline.** `BinaryCode`'s packed entry points take
   LSB-first buffers in the `fgf::ops::bits` layout; padding bits past the
   declared count are ignored and surplus output bytes are untouched. The
-  typed seam uses `matrix::Gf2`, the canonical degree-one `fgf`
+  typed seam uses `code::Gf1`, the canonical degree-one `fgf`
   presentation. The only typed↔packed bridges are `word_to_packed` and
   `packed_to_word`.
 - **Ordering is documented, not inferred.** Default information sets are
   ascending: the decomposition's column rank profile for generator
   presentations, its complement for check presentations; systematic plans
   preserve the requested coordinate order (`output[I[j]] == message[j]`).
-- **Dependencies & `no_std`:** exact-pinned `fgf =4.4.0` and optional
-  `gfm =2.2.2`; `default = ["std", "simd", "matrix"]` with `simd` implying
+- **Dependencies & `no_std`:** exact-pinned `fgf =4.5.0` and optional
+  `gfm =2.2.3`; `default = ["std", "simd", "matrix"]` with `simd` implying
   `std` and forwarding only to the lower owners. Without defaults the crate
   is `no_std` + `alloc` with interfaces only.

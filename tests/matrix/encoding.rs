@@ -14,7 +14,7 @@ use linear_code::code::{Code, Dimension, Encoder, FullCode, Membership, ZeroCode
 use linear_code::error::CodeError;
 use linear_code::matrix::DenseCode;
 
-type Gf2 = FiniteField<2, 1>;
+type Fp2 = FiniteField<2, 1>;
 type Gf5 = FiniteField<5, 1>;
 
 fn matrix_from_elems<F: fgf::FieldBuffer>(data: &[Vec<Elem<F>>]) -> Matrix<F> {
@@ -30,8 +30,8 @@ fn matrix_from_elems<F: fgf::FieldBuffer>(data: &[Vec<Elem<F>>]) -> Matrix<F> {
     matrix
 }
 
-fn e2(value: u64) -> Elem<Gf2> {
-    Elem::<Gf2>::from_residue(value).expect("residue below 2")
+fn e2(value: u64) -> Elem<Fp2> {
+    Elem::<Fp2>::from_residue(value).expect("residue below 2")
 }
 
 fn e5(value: u64) -> Elem<Gf5> {
@@ -138,7 +138,7 @@ fn reordered_information_sets_encode_the_requested_coordinates() {
     let plan = even_weight
         .systematic(&[1, 2])
         .expect("nonsingular candidate");
-    let mut word = vec![Elem::<Gf2>::ZERO; 3];
+    let mut word = vec![Elem::<Fp2>::ZERO; 3];
     let mut enc_ws = plan.encoder_workspace().expect("infallible");
     plan.encode_into(&[e2(1), e2(0)], &mut word, &mut enc_ws)
         .expect("infallible");
@@ -224,14 +224,14 @@ fn redundant_generators_keep_the_message_space_at_q_pow_k() {
 /// word; the full code copies; length zero works on both sides.
 #[test]
 fn endpoint_encoders_are_trivial_and_total() {
-    let zero = ZeroCode::<Gf2>::new(4);
+    let zero = ZeroCode::<Fp2>::new(4);
     let mut word = vec![e2(1); 4];
     Encoder::encoder_workspace(&zero).expect("infallible");
     zero.encode_into(&[], &mut word, &mut ())
         .expect("infallible");
     assert_eq!(word, vec![e2(0); 4]);
 
-    let full = FullCode::<Gf2>::new(3);
+    let full = FullCode::<Fp2>::new(3);
     let message = [e2(1), e2(0), e2(1)];
     let mut word = [e2(0); 3];
     Encoder::encoder_workspace(&full).expect("infallible");
@@ -239,7 +239,7 @@ fn endpoint_encoders_are_trivial_and_total() {
         .expect("infallible");
     assert_eq!(word, message);
 
-    let zero_length = ZeroCode::<Gf2>::new(0);
+    let zero_length = ZeroCode::<Fp2>::new(0);
     zero_length
         .encode_into(
             &[],
@@ -247,7 +247,7 @@ fn endpoint_encoders_are_trivial_and_total() {
             &mut Encoder::encoder_workspace(&zero_length).expect("i"),
         )
         .expect("infallible");
-    let full_length = FullCode::<Gf2>::new(0);
+    let full_length = FullCode::<Fp2>::new(0);
     full_length
         .encode_into(
             &[],
@@ -257,7 +257,7 @@ fn endpoint_encoders_are_trivial_and_total() {
         .expect("infallible");
 
     // A dense systematic plan on the endpoints behaves identically.
-    let dense_zero = DenseCode::from_generator(Matrix::<Gf2>::zeros(1, 3).expect("g")).expect("v");
+    let dense_zero = DenseCode::from_generator(Matrix::<Fp2>::zeros(1, 3).expect("g")).expect("v");
     let plan = dense_zero.systematic(&[]).expect("empty information set");
     let mut word = vec![e2(1); 3];
     plan.encode_into(&[], &mut word, &mut plan.encoder_workspace().expect("i"))

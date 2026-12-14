@@ -5,6 +5,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+### Changed
+
+- Renamed and promoted `matrix::Gf2` to `code::Gf1` (`FiniteField<2, 1, Polynomial<3>>`)
+  to match `fgf`'s binary-degree naming convention and expose the canonical degree-one
+  binary field without requiring the `matrix` feature.
+- Updated exact dependency pins to `fgf = "=4.5.0"` and optional `gfm = "=2.2.3"`.
+- Refined the planned soft-decoder interface notes in `decode` (`SoftOutcome`,
+  borrowed observation views, and native soft erasures).
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

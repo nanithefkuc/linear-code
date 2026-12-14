@@ -1,5 +1,5 @@
-//! Capability interfaces for linear codes, plus the matrix-free endpoint
-//! states.
+//! Capability interfaces for linear codes, the canonical [`Gf1`] binary field
+//! alias, and the matrix-free endpoint states.
 //!
 //! A linear code is a subspace `C` of `F^n`. The capabilities are deliberately
 //! separate: describing a code, knowing its exact dimension, answering
@@ -43,7 +43,15 @@ use core::convert::Infallible;
 use core::fmt;
 use core::marker::PhantomData;
 
-use fgf::{Elem, Field, FieldElem};
+use fgf::{Elem, Field, FieldElem, FiniteField, binary::Polynomial};
+
+/// The canonical degree-one `fgf` binary field: `GF(2^1)` as `GF(2)[x]/(x+1)`.
+///
+/// Follows `fgf`'s binary-degree naming convention and matches the presentation
+/// returned by [`fgf::ops::bits::dot_product`], so binary codecs and
+/// bit-packed binary representations share one field type without requiring
+/// the `matrix` feature.
+pub type Gf1 = FiniteField<2, 1, Polynomial<3>>;
 
 /// One scalar of the field presentation behind a code: an abbreviation for
 /// `fgf::Elem<<C as Code>::Field>`.

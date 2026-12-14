@@ -1,6 +1,6 @@
 [package]
 name = "linear-code"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.93"
 license = "MIT"
@@ -39,10 +39,10 @@ matrix = ["dep:gfm"]
 
 [dependencies]
 # Exact pins: one compatible landed set, resolved identically across the
-# ecosystem consumers. `gfm` itself pins `fgf =4.4.0`, so the pair is
+# ecosystem consumers. `gfm` itself pins `fgf =4.5.0`, so the pair is
 # jointly consistent by manifest.
-fgf = { version = "=4.4.0", default-features = false, features = ["alloc"] }
-gfm = { version = "=2.2.2", default-features = false, optional = true }
+fgf = { version = "=4.5.0", default-features = false, features = ["alloc"] }
+gfm = { version = "=2.2.3", default-features = false, optional = true }
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
