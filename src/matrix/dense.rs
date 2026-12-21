@@ -34,7 +34,7 @@ use core::fmt;
 use fgf::{Elem, FieldBuffer, FieldElem, ops};
 use gfm::dense::{Matrix, Ple, mul_into};
 
-use crate::code::{Code, Dimension, Encoder, Membership, Symbol, Syndrome};
+use crate::code::{Code, Dimension, Encoder, IncrementalSyndrome, Membership, Symbol, Syndrome};
 use crate::error::CodeError;
 use crate::operations::{CoordinateMap, validate_coordinates};
 
@@ -304,6 +304,53 @@ impl<F: FieldBuffer> Syndrome for DenseCode<F> {
     }
 }
 
+impl<F: FieldBuffer> IncrementalSyndrome for DenseCode<F> {
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        delta: Symbol<Self>,
+        syndrome: &mut [Symbol<Self>],
+        workspace: &mut Self::Workspace,
+    ) -> Result<(), CodeError> {
+        assert!(
+            coordinate < self.n,
+            "DenseCode::update_syndrome_into: coordinate {coordinate} is out of range for length {}",
+            self.n
+        );
+        assert_eq!(
+            syndrome.len(),
+            self.check_count(),
+            "DenseCode::update_syndrome_into: syndrome has length {}, expected the check count {}",
+            syndrome.len(),
+            self.check_count()
+        );
+        workspace.check(self);
+        match &self.kind {
+            Kind::Zero => {
+                syndrome[coordinate] = syndrome[coordinate].add(delta);
+            }
+            Kind::Full => {}
+            Kind::Generator(..) | Kind::Check(..) => {
+                workspace.bind(self)?;
+                if !delta.is_zero() {
+                    let bound = workspace
+                        .bound
+                        .as_mut()
+                        .expect("binding installs the transposed check plan");
+                    ops::pack::<F>(&mut bound.packed_syndrome, syndrome);
+                    ops::mul_add::<F>(
+                        &mut bound.packed_syndrome,
+                        delta,
+                        bound.checks_t.row(coordinate),
+                    );
+                    ops::unpack::<F>(syndrome, &bound.packed_syndrome);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 impl<F: FieldBuffer> DenseCode<F> {
     /// Prepare shape-bound scratch shared by membership and syndrome queries.
     ///
@@ -365,11 +412,11 @@ impl<F: FieldBuffer> DenseCode<F> {
 
     /// Validates and combines a generator/check pair into one code.
     ///
-    /// Validation order: matching widths, orthogonality (`G·Hᵀ = 0`,
-    /// reported at the first violating entry), then
-    /// `rank(G) + rank(H) = n`. Orthogonality alone never establishes an
-    /// exact pair. The result retains the generator presentation; the check
-    /// matrix served validation only.
+    /// Validation order: matching widths, orthogonality via
+    /// [`fgf::ops::dot_product`] (`G·Hᵀ = 0`, reported at the first violating
+    /// entry), then `rank(G) + rank(H) = n`. Orthogonality alone never
+    /// establishes an exact pair. The result retains the generator
+    /// presentation; the check matrix served validation only.
     ///
     /// # Errors
     ///
@@ -388,12 +435,7 @@ impl<F: FieldBuffer> DenseCode<F> {
         let length = generator.cols();
         for gen_row in 0..generator.rows() {
             for chk_row in 0..checks.rows() {
-                let mut accumulator = Elem::<F>::ZERO;
-                for col in 0..length {
-                    accumulator =
-                        accumulator.add(generator.get(gen_row, col).mul(checks.get(chk_row, col)));
-                }
-                if !accumulator.is_zero() {
+                if !ops::dot_product::<F>(generator.row(gen_row), checks.row(chk_row)).is_zero() {
                     return Err(CodeError::NotOrthogonal {
                         row: gen_row,
                         col: chk_row,
@@ -1048,6 +1090,39 @@ fn build_parity_gather<F: FieldBuffer>(
     (parity_coords, parity_contiguous_start, region, offsets)
 }
 
+/// Computes `message · parity_rows` into `dst` (canonical lanes), decoding
+/// packed message elements in 256-element stack chunks so `k > 256` stays on
+/// the gathered `fgf::ops` path.
+fn gather_parity_packed<F: FieldBuffer>(
+    dst: &mut [u8],
+    message_packed: &[u8],
+    parity_offsets: &[u32],
+    parity_region: &[u8],
+) {
+    let mut msg_elems = [Elem::<F>::ZERO; 256];
+    let mut base = 0;
+    let k = parity_offsets.len();
+    while base < k {
+        let count = (k - base).min(256);
+        let byte_start = base * F::BYTES;
+        let byte_end = (base + count) * F::BYTES;
+        for (slot, lane) in msg_elems[..count]
+            .iter_mut()
+            .zip(message_packed[byte_start..byte_end].chunks_exact(F::BYTES))
+        {
+            *slot = F::decode(lane);
+        }
+        let offsets = &parity_offsets[base..base + count];
+        if base == 0 {
+            ops::mul_into_gather_offsets::<F>(dst, &msg_elems[..count], offsets, parity_region);
+        } else {
+            ops::mul_add_gather_offsets::<F>(dst, &msg_elems[..count], offsets, parity_region);
+        }
+        base += count;
+    }
+    ops::canonicalize_assign::<F>(dst);
+}
+
 /// Computes `word · checks_t` (equivalently `H · wordᵀ`) into `out_packed`
 /// using `fgf`'s fused `mul_into_gather_offsets` kernel.
 fn syndrome_gather_typed<F: FieldBuffer>(
@@ -1392,6 +1467,9 @@ impl<F: FieldBuffer> SystematicEncoder<'_, F> {
 
     /// Fully packed fast-path encoding: both `message` (`k * F::BYTES` bytes)
     /// and `out` (`n * F::BYTES` bytes) are in `fgf` packed byte-lane layout.
+    /// Messages with `k > 256` are processed in 256-element stack chunks
+    /// through `fgf::ops::mul_into_gather_offsets` and
+    /// `fgf::ops::mul_add_gather_offsets`.
     ///
     /// # Panics
     ///
@@ -1412,17 +1490,41 @@ impl<F: FieldBuffer> SystematicEncoder<'_, F> {
             "SystematicEncoder::encode_packed_into: output has {} bytes, expected {expected_out}",
             out.len()
         );
-        let k = self.info.len();
-        if k <= 256 && !self.parity_offsets.is_empty() {
-            let mut msg_elems = [Elem::<F>::ZERO; 256];
-            for (slot, lane) in msg_elems[..k]
-                .iter_mut()
-                .zip(message.chunks_exact(F::BYTES))
-            {
-                *slot = F::decode(lane);
+        let p = self.parity_coords.len();
+        let parity_bytes = p * F::BYTES;
+        if p == 0 {
+            for (&coord, lane) in self.info.iter().zip(message.chunks_exact(F::BYTES)) {
+                let off = coord * F::BYTES;
+                F::encode(&mut out[off..off + F::BYTES], F::decode(lane));
             }
-            self.encode_into_packed(&msg_elems[..k], out);
             return;
+        }
+        if !self.parity_offsets.is_empty() {
+            if let Some(start) = self.parity_contiguous_start {
+                for (&coord, lane) in self.info.iter().zip(message.chunks_exact(F::BYTES)) {
+                    let off = coord * F::BYTES;
+                    F::encode(&mut out[off..off + F::BYTES], F::decode(lane));
+                }
+                let dst = &mut out[start * F::BYTES..(start + p) * F::BYTES];
+                gather_parity_packed::<F>(dst, message, &self.parity_offsets, &self.parity_region);
+                return;
+            }
+            if parity_bytes <= 4096 {
+                let mut stack_buf = [0u8; 4096];
+                let dst = &mut stack_buf[..parity_bytes];
+                gather_parity_packed::<F>(dst, message, &self.parity_offsets, &self.parity_region);
+                for (&coord, lane) in self.info.iter().zip(message.chunks_exact(F::BYTES)) {
+                    let off = coord * F::BYTES;
+                    F::encode(&mut out[off..off + F::BYTES], F::decode(lane));
+                }
+                for (idx, &coord) in self.parity_coords.iter().enumerate() {
+                    let dst_off = coord * F::BYTES;
+                    let src_off = idx * F::BYTES;
+                    out[dst_off..dst_off + F::BYTES]
+                        .copy_from_slice(&dst[src_off..src_off + F::BYTES]);
+                }
+                return;
+            }
         }
         out.fill(0);
         for (row, lane) in message.chunks_exact(F::BYTES).enumerate() {

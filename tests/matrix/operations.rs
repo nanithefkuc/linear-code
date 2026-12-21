@@ -157,7 +157,7 @@ fn puncturing_matches_the_projection() {
     let (empty, map) = code.puncture(&[]).expect("puncture to nothing");
     assert_eq!(empty.length(), 0);
     assert_eq!(empty.dimension(), 0);
-    assert_eq!(map.new_to_old(), &[]);
+    assert_eq!(map.new_to_old(), &[] as &[usize]);
     assert!(
         empty
             .contains(&[], &mut empty.workspace().expect("prepares"))

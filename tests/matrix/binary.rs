@@ -11,7 +11,7 @@ use crate::matrix_common;
 use common::assert_panics;
 use fgf::Elem;
 use gfm::bits::BitMatrix;
-use linear_code::code::{Code, Dimension, Encoder, Gf1, Membership, Syndrome};
+use linear_code::code::{Code, Dimension, Encoder, Gf1, IncrementalSyndrome, Membership, Syndrome};
 use linear_code::error::CodeError;
 use linear_code::matrix::{BinaryCode, packed_to_word, word_to_packed};
 use matrix_common::{inverse_permutation, same_binary_subspace};
@@ -533,4 +533,168 @@ fn binary_code_rejects_wrong_lengths() {
             }),
         ),
     ]);
+}
+
+/// Systematic binary encoder covers every parity layout: byte-aligned
+/// identity info, byte-aligned non-identity info, unaligned contiguous parity,
+/// non-contiguous parity, multi-chunk parity (`p > 4096`), and endpoints,
+/// while ignoring dirty message padding and preserving surplus output bytes.
+#[test]
+fn binary_systematic_parity_layouts_and_incremental_syndrome() {
+    // k = 8, n = 16: byte-aligned identity info, dirty padding n/a, plus
+    // byte-aligned non-identity info (reversed first 8 coordinates).
+    let mut g = BitMatrix::zeros(8, 16).unwrap();
+    for r in 0..8 {
+        g.set(r, r, true);
+        for c in 8..16 {
+            if (r + c) % 2 == 0 || (r * 3 + c) % 5 == 0 {
+                g.set(r, c, true);
+            }
+        }
+    }
+    let code = BinaryCode::from_generator(g.clone()).unwrap();
+    let msg = [0b1011_0101u8];
+    let mut out = [0u8, 0u8, 0xBE];
+
+    // Byte-aligned identity info (`start == k`, `start % 8 == 0`).
+    let plan_id = code.systematic(&(0..8).collect::<Vec<_>>()).unwrap();
+    plan_id.encode_into_packed(&msg, &mut out);
+    assert_eq!(out[2], 0xBE, "surplus byte untouched");
+    let mut ws = code.workspace().unwrap();
+    assert!(code.contains_packed(&out[..2], &mut ws).unwrap());
+    assert_eq!(out[0], msg[0]);
+
+    // Byte-aligned contiguous parity with non-identity info order.
+    let rev_info: Vec<usize> = (0..8).rev().collect();
+    let plan_rev = code.systematic(&rev_info).unwrap();
+    plan_rev.encode_into_packed(&msg, &mut out);
+    assert_eq!(out[2], 0xBE);
+    assert!(code.contains_packed(&out[..2], &mut ws).unwrap());
+    let mut typed = packed_to_word(&out[..2], 16);
+    for (j, &coord) in rev_info.iter().enumerate() {
+        let bit = (msg[0] >> j) & 1 != 0;
+        assert_eq!(typed[coord], b(bit));
+    }
+
+    // Non-contiguous parity (`parity_contiguous_start == None`). Row 7 has a
+    // 1 at column 9 (`(7 + 9) % 2 == 0`), so replacing column 7 with 9 keeps
+    // the submatrix triangular with ones on the diagonal (invertible).
+    let interleaved_info: Vec<usize> = vec![0, 1, 2, 3, 4, 5, 6, 9];
+    let plan_interleaved = code.systematic(&interleaved_info).unwrap();
+    plan_interleaved.encode_into_packed(&msg, &mut out);
+    assert_eq!(out[2], 0xBE);
+    assert!(code.contains_packed(&out[..2], &mut ws).unwrap());
+    let interleaved_typed = packed_to_word(&out[..2], 16);
+    for (j, &coord) in interleaved_info.iter().enumerate() {
+        let bit = (msg[0] >> j) & 1 != 0;
+        assert_eq!(interleaved_typed[coord], b(bit));
+    }
+
+    // Multi-chunk parity (`p > 4096` bits = > 512 bytes) with unaligned info
+    // (`k = 3`, `n = 4120`, `parity_contiguous_start = Some(3)`).
+    let (k_big, n_big) = (3, 4120);
+    let mut g_big = BitMatrix::zeros(k_big, n_big).unwrap();
+    for r in 0..k_big {
+        g_big.set(r, r, true);
+        for c in k_big..n_big {
+            if (r + c * 3) % 7 == 0 {
+                g_big.set(r, c, true);
+            }
+        }
+    }
+    let big = BinaryCode::from_generator(g_big.clone()).unwrap();
+    let big_plan = big.systematic(&[0, 1, 2]).unwrap();
+    let dirty_msg = [0b1111_1101u8]; // bits 3..7 are dirty padding
+    let clean_msg = [0b0000_0101u8];
+    let mut big_out_clean = vec![0u8; n_big.div_ceil(8)];
+    let mut big_out_dirty = vec![0xFFu8; n_big.div_ceil(8)];
+    big_plan.encode_into_packed(&clean_msg, &mut big_out_clean);
+    big_plan.encode_into_packed(&dirty_msg, &mut big_out_dirty);
+    assert_eq!(big_out_clean, big_out_dirty, "dirty padding ignored");
+    let mut big_ws = big.workspace().unwrap();
+    assert!(big.contains_packed(&big_out_clean, &mut big_ws).unwrap());
+    let expected_row = (0..n_big)
+        .map(|c| g_big.get(0, c) ^ g_big.get(2, c))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        packed_to_word(&big_out_clean, n_big),
+        typed_word(&expected_row)
+    );
+
+    // Zero, full, and empty endpoints through BinarySystematicEncoder.
+    let zero = BinaryCode::from_generator(BitMatrix::zeros(1, 9).unwrap()).unwrap();
+    let zero_plan = zero.systematic(&[]).unwrap();
+    let mut zout = [0xFFu8, 0xFF, 0xBE];
+    zero_plan.encode_into_packed(&[], &mut zout);
+    assert_eq!(zout, [0, 0, 0xBE]);
+
+    let full = BinaryCode::from_generator(BitMatrix::identity(9).unwrap()).unwrap();
+    let full_plan = full.systematic(&(0..9).collect::<Vec<_>>()).unwrap();
+    let mut fout = [0u8, 0u8, 0xBE];
+    full_plan.encode_into_packed(&[0b1010_0101, 0b1111_1111], &mut fout);
+    assert_eq!(fout, [0b1010_0101, 0b0000_0001, 0xBE]);
+
+    let empty = BinaryCode::from_generator(BitMatrix::zeros(0, 0).unwrap()).unwrap();
+    let empty_plan = empty.systematic(&[]).unwrap();
+    let mut eout = [0xBEu8];
+    empty_plan.encode_into_packed(&[], &mut eout);
+    assert_eq!(eout, [0xBE]);
+
+    // Incremental syndrome on BinaryCode (generator, check, zero, full).
+    let chk_code = BinaryCode::from_parity_check(code.parity_check().unwrap()).unwrap();
+    let mut chk_ws = chk_code.workspace().unwrap();
+    let mut syn_gen = vec![b(false); code.check_count()];
+    let mut syn_chk = vec![b(false); chk_code.check_count()];
+    code.syndrome_into(&typed, &mut syn_gen, &mut ws).unwrap();
+    chk_code
+        .syndrome_into(&typed, &mut syn_chk, &mut chk_ws)
+        .unwrap();
+    for &(pos, flip) in &[(0usize, true), (5, false), (15, true)] {
+        if flip {
+            typed[pos] = typed[pos].add(b(true));
+        }
+        code.update_syndrome_into(pos, b(flip), &mut syn_gen, &mut ws)
+            .unwrap();
+        chk_code
+            .update_syndrome_into(pos, b(flip), &mut syn_chk, &mut chk_ws)
+            .unwrap();
+    }
+    let mut expected_gen = vec![b(false); code.check_count()];
+    let mut expected_chk = vec![b(false); chk_code.check_count()];
+    code.syndrome_into(&typed, &mut expected_gen, &mut ws)
+        .unwrap();
+    chk_code
+        .syndrome_into(&typed, &mut expected_chk, &mut chk_ws)
+        .unwrap();
+    assert_eq!(syn_gen, expected_gen);
+    assert_eq!(syn_chk, expected_chk);
+
+    let mut zero_ws = zero.workspace().unwrap();
+    let mut zsyn = vec![b(false); 9];
+    zero.update_syndrome_into(4, b(true), &mut zsyn, &mut zero_ws)
+        .unwrap();
+    assert_eq!(zsyn[4], b(true));
+    let mut full_ws = full.workspace().unwrap();
+    full.update_syndrome_into(0, b(true), &mut [], &mut full_ws)
+        .unwrap();
+
+    let mut check_panics = code.workspace().unwrap();
+    let err_cases: Vec<(String, Box<dyn FnOnce() + '_>)> = vec![
+        (
+            "BinaryCode::update_syndrome_into: coordinate 16 is out of range for length 16"
+                .to_owned(),
+            Box::new(|| {
+                let _ =
+                    code.update_syndrome_into(16, b(true), &mut [b(false); 8], &mut check_panics);
+            }),
+        ),
+        (
+            "BinaryCode::update_syndrome_into: syndrome has length 7, expected the check count 8"
+                .to_owned(),
+            Box::new(|| {
+                let _ = code.update_syndrome_into(0, b(true), &mut [b(false); 7], &mut ws);
+            }),
+        ),
+    ];
+    assert_panics(err_cases);
 }

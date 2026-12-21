@@ -16,6 +16,8 @@ pub type linear_code::code::Closure<C>::Field = <C as linear_code::code::Code>::
 pub fn linear_code::code::Closure<C>::length(&self) -> usize
 impl<C: linear_code::code::Dimension> linear_code::code::Dimension for linear_code::code::Closure<C>
 pub fn linear_code::code::Closure<C>::dimension(&self) -> usize
+impl<C: linear_code::code::IncrementalSyndrome> linear_code::code::IncrementalSyndrome for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::update_syndrome_into(&self, usize, linear_code::code::Symbol<Self>, &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
 impl<C: linear_code::code::Membership> linear_code::code::Membership for linear_code::code::Closure<C>
 pub type linear_code::code::Closure<C>::Error = <C as linear_code::code::Membership>::Error
 pub type linear_code::code::Closure<C>::Workspace = linear_code::code::FamilyWorkspace<<C as linear_code::code::Membership>::Workspace>
@@ -71,6 +73,8 @@ pub type linear_code::code::FullCode<F>::Workspace = ()
 pub fn linear_code::code::FullCode<F>::code(&self) -> &Self::Code
 pub fn linear_code::code::FullCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 pub fn linear_code::code::FullCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::IncrementalSyndrome for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::update_syndrome_into(&self, usize, fgf::field::Elem<F>, &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 impl<F: fgf::field::Field> linear_code::code::Membership for linear_code::code::FullCode<F>
 pub type linear_code::code::FullCode<F>::Error = never
 pub type linear_code::code::FullCode<F>::Workspace = ()
@@ -112,6 +116,8 @@ pub type linear_code::code::ZeroCode<F>::Workspace = ()
 pub fn linear_code::code::ZeroCode<F>::code(&self) -> &Self::Code
 pub fn linear_code::code::ZeroCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 pub fn linear_code::code::ZeroCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::IncrementalSyndrome for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::update_syndrome_into(&self, usize, fgf::field::Elem<F>, &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 impl<F: fgf::field::Field> linear_code::code::Membership for linear_code::code::ZeroCode<F>
 pub type linear_code::code::ZeroCode<F>::Error = never
 pub type linear_code::code::ZeroCode<F>::Workspace = ()
@@ -171,6 +177,14 @@ pub type linear_code::code::ZeroCode<F>::Workspace = ()
 pub fn linear_code::code::ZeroCode<F>::code(&self) -> &Self::Code
 pub fn linear_code::code::ZeroCode<F>::encode_into(&self, &[fgf::field::Elem<F>], &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 pub fn linear_code::code::ZeroCode<F>::encoder_workspace(&self) -> core::result::Result<(), core::convert::Infallible>
+pub trait linear_code::code::IncrementalSyndrome: linear_code::code::Syndrome
+pub fn linear_code::code::IncrementalSyndrome::update_syndrome_into(&self, usize, linear_code::code::Symbol<Self>, &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+impl<C: linear_code::code::IncrementalSyndrome> linear_code::code::IncrementalSyndrome for linear_code::code::Closure<C>
+pub fn linear_code::code::Closure<C>::update_syndrome_into(&self, usize, linear_code::code::Symbol<Self>, &mut [linear_code::code::Symbol<Self>], &mut Self::Workspace) -> core::result::Result<(), Self::Error>
+impl<F: fgf::field::Field> linear_code::code::IncrementalSyndrome for linear_code::code::FullCode<F>
+pub fn linear_code::code::FullCode<F>::update_syndrome_into(&self, usize, fgf::field::Elem<F>, &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
+impl<F: fgf::field::Field> linear_code::code::IncrementalSyndrome for linear_code::code::ZeroCode<F>
+pub fn linear_code::code::ZeroCode<F>::update_syndrome_into(&self, usize, fgf::field::Elem<F>, &mut [fgf::field::Elem<F>], &mut ()) -> core::result::Result<(), core::convert::Infallible>
 pub trait linear_code::code::Membership: linear_code::code::Code
 pub type linear_code::code::Membership::Error
 pub type linear_code::code::Membership::Workspace
