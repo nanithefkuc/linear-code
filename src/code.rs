@@ -15,6 +15,7 @@
 //! | [`Dimension`] | Exact dimension | Implicit rank calculation during membership |
 //! | [`Membership`] | Reusable workspace; fallible `contains` | Syndrome materialization, encoder, decoder |
 //! | [`Syndrome`] | Stored check count; fallible `syndrome_into` | Check independence or dimension knowledge |
+//! | [`IncrementalSyndrome`] | In-place syndrome update for a single-coordinate delta | Full-word recomputation, dimension knowledge |
 //! | [`Encoder`] | A message basis plan referring to a [`Dimension`] code | A universal message basis for the underlying subspace |
 //!
 //! All capability traits are intentionally unsealed: family codecs and
@@ -168,6 +169,40 @@ pub trait Syndrome: Code {
         &self,
         word: &[Symbol<Self>],
         out: &mut [Symbol<Self>],
+        workspace: &mut Self::Workspace,
+    ) -> Result<(), Self::Error>;
+}
+
+/// Optional additive capability for updating an existing syndrome after a
+/// single-coordinate perturbation.
+///
+/// By linearity of `H·wordᵀ`, replacing `word[coordinate]` by
+/// `word[coordinate] + delta` shifts the syndrome by `delta · H[:, coordinate]`.
+/// Implementations reuse [`Syndrome`]'s prepared workspace and error types and
+/// are intentionally unsealed.
+pub trait IncrementalSyndrome: Syndrome {
+    /// Updates `syndrome` in place for a perturbation `delta` at `coordinate`:
+    /// `syndrome += delta · H[:, coordinate]`.
+    ///
+    /// A zero `delta` leaves `syndrome` unchanged. Applying a sequence of
+    /// `(coordinate, delta)` updates to a zero syndrome matches calling
+    /// [`Syndrome::syndrome_into`] on the summed word.
+    ///
+    /// # Errors
+    ///
+    /// Propagates the workspace error when execution hits a fallible lower
+    /// operation.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `coordinate >= self.length()`, when `syndrome.len()`
+    /// differs from [`Syndrome::check_count`], or when the workspace geometry
+    /// is incompatible with this code.
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        delta: Symbol<Self>,
+        syndrome: &mut [Symbol<Self>],
         workspace: &mut Self::Workspace,
     ) -> Result<(), Self::Error>;
 }
@@ -340,6 +375,31 @@ impl<F: Field> Syndrome for ZeroCode<F> {
     }
 }
 
+impl<F: Field> IncrementalSyndrome for ZeroCode<F> {
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        delta: Elem<F>,
+        syndrome: &mut [Elem<F>],
+        _workspace: &mut (),
+    ) -> Result<(), Infallible> {
+        assert!(
+            coordinate < self.length,
+            "ZeroCode::update_syndrome_into: coordinate {coordinate} is out of range for length {}",
+            self.length
+        );
+        assert_eq!(
+            syndrome.len(),
+            self.check_count(),
+            "ZeroCode::update_syndrome_into: syndrome has length {}, expected the check count {}",
+            syndrome.len(),
+            self.check_count()
+        );
+        syndrome[coordinate] = syndrome[coordinate].add(delta);
+        Ok(())
+    }
+}
+
 impl<F: Field> Encoder for ZeroCode<F> {
     type Code = ZeroCode<F>;
     type Workspace = ();
@@ -480,6 +540,28 @@ impl<F: Field> Syndrome for FullCode<F> {
             out.is_empty(),
             "FullCode::syndrome_into: output has length {}, expected the empty check count",
             out.len()
+        );
+        Ok(())
+    }
+}
+
+impl<F: Field> IncrementalSyndrome for FullCode<F> {
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        _delta: Elem<F>,
+        syndrome: &mut [Elem<F>],
+        _workspace: &mut (),
+    ) -> Result<(), Infallible> {
+        assert!(
+            coordinate < self.length,
+            "FullCode::update_syndrome_into: coordinate {coordinate} is out of range for length {}",
+            self.length
+        );
+        assert!(
+            syndrome.is_empty(),
+            "FullCode::update_syndrome_into: syndrome has length {}, expected the empty check count",
+            syndrome.len()
         );
         Ok(())
     }
@@ -707,6 +789,49 @@ impl<C: Syndrome> Syndrome for Closure<C> {
                 FamilyWorkspace::Family(_) => {
                     mismatched_workspace("Closure::syndrome_into", closure_variant(self), "family")
                 }
+            },
+        }
+    }
+}
+
+impl<C: IncrementalSyndrome> IncrementalSyndrome for Closure<C> {
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        delta: Symbol<Self>,
+        syndrome: &mut [Symbol<Self>],
+        workspace: &mut Self::Workspace,
+    ) -> Result<(), Self::Error> {
+        match self {
+            Self::Family(code) => match workspace {
+                FamilyWorkspace::Family(inner) => {
+                    code.update_syndrome_into(coordinate, delta, syndrome, inner)
+                }
+                FamilyWorkspace::Trivial => mismatched_workspace(
+                    "Closure::update_syndrome_into",
+                    closure_variant(self),
+                    "trivial",
+                ),
+            },
+            Self::Zero(zero) => match workspace {
+                FamilyWorkspace::Trivial => zero
+                    .update_syndrome_into(coordinate, delta, syndrome, &mut ())
+                    .map_err(|never| match never {}),
+                FamilyWorkspace::Family(_) => mismatched_workspace(
+                    "Closure::update_syndrome_into",
+                    closure_variant(self),
+                    "family",
+                ),
+            },
+            Self::Full(full) => match workspace {
+                FamilyWorkspace::Trivial => full
+                    .update_syndrome_into(coordinate, delta, syndrome, &mut ())
+                    .map_err(|never| match never {}),
+                FamilyWorkspace::Family(_) => mismatched_workspace(
+                    "Closure::update_syndrome_into",
+                    closure_variant(self),
+                    "family",
+                ),
             },
         }
     }

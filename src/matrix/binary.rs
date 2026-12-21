@@ -16,9 +16,10 @@
 //! The presentation, caching, endpoint, ordering, and coordinate-operation
 //! policies match [`DenseCode`](super::DenseCode); see that module's notes.
 //! The bit domain exposes no matrix product, so derived transforms
-//! (`T = G_I⁻¹·G`, shortened generators) accumulate selected rows through
-//! [`xor_row_into`]-style XOR steps built on `set`/`get`, and syndromes use
-//! the [`fgf::ops::bits::dot_product`] parity kernel.
+//! (parity submatrices `(G_I⁻¹·G)[:, P]`, shortened generators) accumulate
+//! selected rows in batches of up to 64 through
+//! [`fgf::ops::bits::xor_gather`], and syndromes use the
+//! [`fgf::ops::bits::dot_product`] parity kernel.
 
 use alloc::{sync::Arc, vec, vec::Vec};
 use core::convert::Infallible;
@@ -27,7 +28,9 @@ use fgf::Elem;
 use fgf::ops::bits;
 use gfm::bits::{BitMatrix, Ple, PleScratch};
 
-use crate::code::{Code, Dimension, Encoder, Gf1, Membership, Symbol, Syndrome};
+use crate::code::{
+    Code, Dimension, Encoder, Gf1, IncrementalSyndrome, Membership, Symbol, Syndrome,
+};
 use crate::error::CodeError;
 use crate::operations::{CoordinateMap, validate_coordinates};
 
@@ -68,32 +71,94 @@ fn restrict_cols_bits(matrix: &BitMatrix, keep: &[usize]) -> Result<BitMatrix, C
     Ok(out)
 }
 
-/// XORs one source row into one destination row, bit by bit.
-///
-/// The bit domain deliberately exposes no mutable row access (padding stays
-/// unreachable), so row accumulation goes through `get`/`set`, which cannot
-/// address padding bits either.
-fn xor_row_into(dst: &mut BitMatrix, dst_row: usize, src: &BitMatrix, src_row: usize) {
-    for col in 0..dst.cols() {
-        if src.get(src_row, col) {
-            dst.set(dst_row, col, !dst.get(dst_row, col));
+/// Reads up to 64 LSB-first selector bits starting at byte-aligned `base`,
+/// masking out any bits at or above `count` (including tail padding).
+fn read_selector_u64(bits_buf: &[u8], base: usize, count: usize) -> u64 {
+    debug_assert_eq!(base % 8, 0);
+    debug_assert!((1..=64).contains(&count));
+    let byte_off = base / 8;
+    let take = count.div_ceil(8);
+    let mut word = [0u8; 8];
+    word[..take].copy_from_slice(&bits_buf[byte_off..byte_off + take]);
+    let mut selector = u64::from_le_bytes(word);
+    if count < 64 {
+        selector &= (1_u64 << count) - 1;
+    }
+    selector
+}
+
+/// Accumulates selected rows of `matrix` (byte range
+/// `byte_start..byte_start + chunk_bytes`, holding `chunk_bits` live bits)
+/// into `dst` according to `selector_bits` in batches of up to 64 rows via
+/// [`bits::xor_gather`].
+fn xor_gather_rows(
+    matrix: &BitMatrix,
+    selector_bits: &[u8],
+    row_count: usize,
+    byte_start: usize,
+    chunk_bytes: usize,
+    chunk_bits: usize,
+    dst: &mut [u8],
+) {
+    let mut chunk = [&[][..]; 64];
+    let mut base = 0;
+    let byte_end = byte_start + chunk_bytes;
+    while base < row_count {
+        let count = (row_count - base).min(64);
+        let selector = read_selector_u64(selector_bits, base, count);
+        if selector != 0 {
+            for (offset, slot) in chunk.iter_mut().enumerate().take(count) {
+                *slot = &matrix.row(base + offset)[byte_start..byte_end];
+            }
+            bits::xor_gather(
+                &mut dst[..chunk_bytes],
+                chunk_bits,
+                selector,
+                &chunk[..count],
+            );
         }
+        base += count;
     }
 }
 
-/// Accumulates `factor_rows · basis` row by row into `out`: each output row
-/// is the XOR of the basis rows selected by its factor row. Used wherever
-/// the dense domain would call a matrix product.
-fn multiply_rows(out: &mut BitMatrix, factor_rows: &BitMatrix, width: usize, basis: &BitMatrix) {
+/// Computes `factor_rows · basis` in batches of up to 64 basis rows via
+/// [`bits::xor_gather`], returning a new [`BitMatrix`] via
+/// [`BitMatrix::from_rows`]. Used wherever the dense domain would call a
+/// matrix product.
+fn multiply_rows(
+    factor_rows: &BitMatrix,
+    width: usize,
+    basis: &BitMatrix,
+) -> Result<BitMatrix, CodeError> {
     debug_assert_eq!(factor_rows.cols(), basis.rows());
-    debug_assert_eq!(out.cols(), width);
-    for row in 0..factor_rows.rows() {
-        for src in 0..basis.rows() {
-            if factor_rows.get(row, src) {
-                xor_row_into(out, row, basis, src);
+    debug_assert_eq!(basis.cols(), width);
+    let rows = factor_rows.rows();
+    let basis_rows = basis.rows();
+    if rows == 0 || width == 0 || basis_rows == 0 {
+        return BitMatrix::zeros(rows, width).map_err(CodeError::from);
+    }
+    let live = bits::bytes_for(width);
+    let total = rows
+        .checked_mul(live)
+        .ok_or(CodeError::Capacity { rows, cols: width })?;
+    let mut flat = vec![0u8; total];
+    let mut chunk = [&[][..]; 64];
+    let mut base = 0;
+    while base < basis_rows {
+        let count = (basis_rows - base).min(64);
+        for (offset, slot) in chunk.iter_mut().enumerate().take(count) {
+            *slot = basis.row(base + offset);
+        }
+        for row in 0..rows {
+            let selector = read_selector_u64(factor_rows.row(row), base, count);
+            if selector != 0 {
+                let dst = &mut flat[row * live..(row + 1) * live];
+                bits::xor_gather(dst, width, selector, &chunk[..count]);
             }
         }
+        base += count;
     }
+    BitMatrix::from_rows(rows, width, &flat).map_err(CodeError::from)
 }
 
 /// An independent row basis (exactly `k = dimension` rows) spanning the
@@ -394,8 +459,9 @@ impl BinaryCode {
     /// [`DenseCode::systematic`](super::DenseCode::systematic).
     ///
     /// The bit domain exposes no matrix product, so preparation accumulates
-    /// `G_I⁻¹·G` row by row through XOR steps; the cost is documented there
-    /// and here as one small elimination, one inversion, and the
+    /// the `k × (n - k)` parity submatrix `(G_I⁻¹·G)[:, P]` in batches of up
+    /// to 64 basis rows via [`fgf::ops::bits::xor_gather`]; the cost is one
+    /// small elimination, one inversion, and the parity-submatrix
     /// accumulation per plan.
     ///
     /// # Errors
@@ -421,11 +487,31 @@ impl BinaryCode {
             dimension
         );
         validate_coordinates("BinaryCode::systematic", information, self.n);
+        let mut is_info = vec![false; self.n];
+        for &coord in information {
+            is_info[coord] = true;
+        }
+        let info_is_identity = information
+            .iter()
+            .enumerate()
+            .all(|(idx, &coord)| idx == coord);
+        let parity_coords: Vec<usize> = (0..self.n).filter(|&c| !is_info[c]).collect();
+        let parity_len = parity_coords.len();
+        let parity_contiguous_start = if parity_len == 0 {
+            None
+        } else if parity_coords.windows(2).all(|pair| pair[0] + 1 == pair[1]) {
+            Some(parity_coords[0])
+        } else {
+            None
+        };
         if dimension == 0 {
             return Ok(BinarySystematicEncoder {
                 code: self,
                 info: Vec::new(),
-                transform: BitMatrix::zeros(0, self.n).map_err(CodeError::from)?,
+                info_is_identity: true,
+                parity_coords,
+                parity_contiguous_start,
+                parity_transform: BitMatrix::zeros(0, parity_len).map_err(CodeError::from)?,
             });
         }
         let basis = if matches!(self.kind, Kind::Full) {
@@ -440,12 +526,19 @@ impl BinaryCode {
         if decomposed.inverse_into(&mut inverse).is_err() {
             return Err(CodeError::NotInformationSet);
         }
-        let mut transform = BitMatrix::zeros(dimension, self.n).map_err(CodeError::from)?;
-        multiply_rows(&mut transform, &inverse, self.n, &basis);
+        let parity_transform = if parity_len == 0 {
+            BitMatrix::zeros(dimension, 0).map_err(CodeError::from)?
+        } else {
+            let parity_basis = restrict_cols_bits(&basis, &parity_coords)?;
+            multiply_rows(&inverse, parity_len, &parity_basis)?
+        };
         Ok(BinarySystematicEncoder {
             code: self,
             info: information.to_vec(),
-            transform,
+            info_is_identity,
+            parity_coords,
+            parity_contiguous_start,
+            parity_transform,
         })
     }
 
@@ -620,8 +713,7 @@ impl BinaryCode {
         let mut kernel = BitMatrix::zeros(dimension, free).map_err(CodeError::from)?;
         decomposed.right_kernel_into(&mut kernel);
         let message_basis = transpose_bits(&kernel)?;
-        let mut product = BitMatrix::zeros(free, self.n).map_err(CodeError::from)?;
-        multiply_rows(&mut product, &message_basis, self.n, &basis);
+        let product = multiply_rows(&message_basis, self.n, &basis)?;
         let mut is_removed = vec![false; self.n];
         for &coordinate in removed {
             is_removed[coordinate] = true;
@@ -901,6 +993,63 @@ impl Syndrome for BinaryCode {
     }
 }
 
+impl IncrementalSyndrome for BinaryCode {
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        delta: Symbol<Self>,
+        syndrome: &mut [Symbol<Self>],
+        workspace: &mut Self::Workspace,
+    ) -> Result<(), CodeError> {
+        assert!(
+            coordinate < self.n,
+            "BinaryCode::update_syndrome_into: coordinate {coordinate} is out of range for length {}",
+            self.n
+        );
+        assert_eq!(
+            syndrome.len(),
+            self.check_count(),
+            "BinaryCode::update_syndrome_into: syndrome has length {}, expected the check count {}",
+            syndrome.len(),
+            self.check_count()
+        );
+        workspace.check(self);
+        match &self.kind {
+            Kind::Zero => {
+                syndrome[coordinate] = syndrome[coordinate].add(delta);
+            }
+            Kind::Full => {}
+            Kind::Generator(..) => {
+                workspace.bind(self)?;
+                if !delta.is_zero() {
+                    let checks = &workspace
+                        .bound
+                        .as_ref()
+                        .expect("binding a generator code installs its plan")
+                        .dual_checks;
+                    xor_check_column(checks, coordinate, syndrome);
+                }
+            }
+            Kind::Check(checks, _) => {
+                if !delta.is_zero() {
+                    xor_check_column(checks, coordinate, syndrome);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Flips every syndrome entry whose row has a set bit at `coordinate`.
+fn xor_check_column(checks: &BitMatrix, coordinate: usize, syndrome: &mut [Elem<Gf1>]) {
+    debug_assert_eq!(syndrome.len(), checks.rows());
+    for (row, slot) in syndrome.iter_mut().enumerate() {
+        if checks.get(row, coordinate) {
+            *slot = slot.add(Elem::<Gf1>::ONE);
+        }
+    }
+}
+
 /// Writes one syndrome entry per check row using the SIMD bit dot-product
 /// kernel. `out.len()` must equal `checks.rows()`.
 fn write_typed_dots(checks: &BitMatrix, packed_word: &[u8], width: usize, out: &mut [Elem<Gf1>]) {
@@ -1048,19 +1197,46 @@ impl BinaryEncodeWorkspace {
 }
 
 /// A kept systematic encoder plan for one [`BinaryCode`]: the requested
-/// information order plus the packed transform `G_I⁻¹·G`.
+/// information order plus the packed parity submatrix `(G_I⁻¹·G)[:, P]` of
+/// shape `k × (n - k)`.
 ///
-/// Both typed and packed encoding XOR selected transform rows in batches of
-/// up to 64 through [`fgf::ops::bits::xor_gather`]. Plans borrow their code
-/// and own their transform.
+/// Both typed and packed encoding copy the information coordinates directly
+/// from the message and XOR selected parity-submatrix rows in batches of up
+/// to 64 through [`fgf::ops::bits::xor_gather`]. Plans borrow their code
+/// and own their parity submatrix.
 #[derive(Clone, Debug)]
 pub struct BinarySystematicEncoder<'a> {
     code: &'a BinaryCode,
     info: Vec<usize>,
-    transform: BitMatrix,
+    info_is_identity: bool,
+    parity_coords: Vec<usize>,
+    parity_contiguous_start: Option<usize>,
+    parity_transform: BitMatrix,
 }
 
 impl BinarySystematicEncoder<'_> {
+    /// Writes the `k` information bits from `message` into `out` at their
+    /// planned positions. Callers must clear `out` first when `info_is_identity`
+    /// is false or when parity bits share the tail byte of the info block.
+    fn write_info_bits(&self, message: &[u8], out: &mut [u8]) {
+        let k = self.info.len();
+        if self.info_is_identity {
+            let full_bytes = k / 8;
+            out[..full_bytes].copy_from_slice(&message[..full_bytes]);
+            let tail = k % 8;
+            if tail != 0 {
+                let mask = (1_u8 << tail) - 1;
+                out[full_bytes] |= message[full_bytes] & mask;
+            }
+            return;
+        }
+        for (j, &coord) in self.info.iter().enumerate() {
+            if message[j / 8] & (1 << (j % 8)) != 0 {
+                out[coord / 8] |= 1 << (coord % 8);
+            }
+        }
+    }
+
     /// The requested information coordinates, in the preserved order.
     #[must_use]
     pub fn information_set(&self) -> &[usize] {
@@ -1095,39 +1271,107 @@ impl BinarySystematicEncoder<'_> {
     }
 
     /// Packed fast-path encoding: `message` is the LSB-first packed message
-    /// of `k = information-set size` bits and the reconstructed codeword
-    /// bits are XOR-accumulated into the live region of `out`. Message
-    /// padding past `k` bits is ignored; surplus output bytes are left
-    /// untouched; every live output byte is written.
+    /// of `k = information-set size` bits. Information coordinates are copied
+    /// directly from `message` (`output[I[j]] == message[j]`), and parity
+    /// bits are XOR-gathered from the `k × (n - k)` parity submatrix into the
+    /// live region of `out`. Message padding past `k` bits is ignored;
+    /// surplus output bytes are left untouched; every live output byte is
+    /// written.
     ///
     /// # Panics
     ///
     /// Panics when either buffer is shorter than its live-bit requirement.
     pub fn encode_into_packed(&self, message: &[u8], out: &mut [u8]) {
-        let rows = self.transform.rows();
-        check_packed_width("BinarySystematicEncoder::encode_into_packed", message, rows);
-        let live = self.transform.row_bytes();
-        check_packed_width("BinarySystematicEncoder::encode_into_packed", out, live * 8);
-        out[..live].fill(0);
-        if live == 0 || rows == 0 {
+        let k = self.info.len();
+        let n = self.code.n;
+        check_packed_width("BinarySystematicEncoder::encode_into_packed", message, k);
+        let out_live = bits::bytes_for(n);
+        check_packed_width("BinarySystematicEncoder::encode_into_packed", out, n);
+        if out_live == 0 {
             return;
         }
-        let mut chunk = [&[][..]; 64];
-        let mut base = 0;
-        while base < rows {
-            let count = (rows - base).min(64);
-            let mut selector = 0_u64;
-            for (offset, slot) in chunk.iter_mut().enumerate().take(count) {
-                let pos = base + offset;
-                if message[pos / 8] & (1 << (pos % 8)) != 0 {
-                    selector |= 1_u64 << offset;
+        if k == 0 {
+            out[..out_live].fill(0);
+            return;
+        }
+        let parity_len = self.parity_coords.len();
+        if parity_len == 0 {
+            out[..out_live].fill(0);
+            self.write_info_bits(message, out);
+            return;
+        }
+        let parity_bytes = self.parity_transform.row_bytes();
+        if let Some(start) = self.parity_contiguous_start
+            && start.is_multiple_of(8)
+        {
+            let start_byte = start / 8;
+            if self.info_is_identity && start == k {
+                out[..start_byte].copy_from_slice(&message[..start_byte]);
+                out[start_byte..start_byte + parity_bytes].fill(0);
+                xor_gather_rows(
+                    &self.parity_transform,
+                    message,
+                    k,
+                    0,
+                    parity_bytes,
+                    parity_len,
+                    &mut out[start_byte..start_byte + parity_bytes],
+                );
+            } else {
+                out[..out_live].fill(0);
+                xor_gather_rows(
+                    &self.parity_transform,
+                    message,
+                    k,
+                    0,
+                    parity_bytes,
+                    parity_len,
+                    &mut out[start_byte..start_byte + parity_bytes],
+                );
+                self.write_info_bits(message, out);
+            }
+            return;
+        }
+        out[..out_live].fill(0);
+        self.write_info_bits(message, out);
+        let mut stack_buf = [0u8; 512];
+        let mut byte_start = 0;
+        while byte_start < parity_bytes {
+            let chunk_bytes = (parity_bytes - byte_start).min(stack_buf.len());
+            let chunk_bits = (parity_len - byte_start * 8).min(chunk_bytes * 8);
+            stack_buf[..chunk_bytes].fill(0);
+            xor_gather_rows(
+                &self.parity_transform,
+                message,
+                k,
+                byte_start,
+                chunk_bytes,
+                chunk_bits,
+                &mut stack_buf[..chunk_bytes],
+            );
+            if let Some(start) = self.parity_contiguous_start {
+                let dst_bit = start + byte_start * 8;
+                let dst_byte = dst_bit / 8;
+                let shift = dst_bit % 8;
+                for (i, &byte) in stack_buf[..chunk_bytes].iter().enumerate() {
+                    out[dst_byte + i] |= byte << shift;
+                    if dst_byte + i + 1 < out_live {
+                        out[dst_byte + i + 1] |= byte >> (8 - shift);
+                    }
                 }
-                *slot = self.transform.row(pos);
+            } else {
+                let coord_start = byte_start * 8;
+                let coord_end = (coord_start + chunk_bits).min(parity_len);
+                for (local, &coord) in self.parity_coords[coord_start..coord_end]
+                    .iter()
+                    .enumerate()
+                {
+                    if stack_buf[local / 8] & (1 << (local % 8)) != 0 {
+                        out[coord / 8] |= 1 << (coord % 8);
+                    }
+                }
             }
-            if selector != 0 {
-                bits::xor_gather(&mut out[..live], self.code.n, selector, &chunk[..count]);
-            }
-            base += count;
+            byte_start += chunk_bytes;
         }
     }
 }

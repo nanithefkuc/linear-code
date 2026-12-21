@@ -38,11 +38,10 @@ simd512 = ["simd", "fgf/simd512"]
 matrix = ["dep:gfm"]
 
 [dependencies]
-# Exact pins: one compatible landed set, resolved identically across the
-# ecosystem consumers. `gfm` itself pins `fgf =4.5.0`, so the pair is
-# jointly consistent by manifest.
-fgf = { version = "=4.5.0", default-features = false, features = ["alloc"] }
-gfm = { version = "=2.2.3", default-features = false, optional = true }
+# Three-component SemVer caret floors (U4): allow compatible patch/minor
+# upgrades without forcing lockstep consumer pins.
+fgf = { version = "4.5.0", default-features = false, features = ["alloc"] }
+gfm = { version = "2.2.3", default-features = false, optional = true }
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }

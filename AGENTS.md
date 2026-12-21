@@ -46,9 +46,9 @@ item has exactly one canonical path through the five public facades; there
 are no root re-exports and no public sub-submodule paths.
 
 - Capability traits (`Code`, `Dimension`, `Membership`, `Syndrome`,
-  `Encoder`) and the decoder traits (`ErasureDecoder`, `UniqueDecoder`) are
-  unsealed by design: downstream families implement them. New traits must
-  never require a Layer-4 codec type.
+  `IncrementalSyndrome`, `Encoder`) and the decoder traits (`ErasureDecoder`,
+  `UniqueDecoder`) are unsealed by design: downstream families implement
+  them. New traits must never require a Layer-4 codec type.
 - The list/soft decoder designs live as documentation in `decode.rs` and are
   published only additively once real consumer fits compile against them;
   never ship a placeholder implementation for them.
@@ -102,7 +102,8 @@ dimensions — the old `k` is never silently pinned.
   ascending: the decomposition's column rank profile for generator
   presentations, its complement for check presentations; systematic plans
   preserve the requested coordinate order (`output[I[j]] == message[j]`).
-- **Dependencies & `no_std`:** exact-pinned `fgf =4.5.0` and optional
-  `gfm =2.2.3`; `default = ["std", "simd", "matrix"]` with `simd` implying
-  `std` and forwarding only to the lower owners. Without defaults the crate
-  is `no_std` + `alloc` with interfaces only.
+- **Dependencies & `no_std`:** three-component SemVer caret floors
+  `fgf = "4.5.0"` and optional `gfm = "2.2.3"`;
+  `default = ["std", "simd", "matrix"]` with `simd` implying `std` and
+  forwarding only to the lower owners. Without defaults the crate is
+  `no_std` + `alloc` with interfaces only.

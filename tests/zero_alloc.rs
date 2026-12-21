@@ -3,6 +3,7 @@
 //! `BinarySystematicEncoder`.
 
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use fgf::{
@@ -12,7 +13,7 @@ use fgf::{
 };
 use gfm::bits::BitMatrix;
 use gfm::dense::Matrix;
-use linear_code::code::{Encoder, Gf1, Membership, Syndrome};
+use linear_code::code::{Encoder, Gf1, IncrementalSyndrome, Membership, Syndrome};
 use linear_code::matrix::{
     BinaryCode, DenseCode, packed_to_word_into, word_to_packed, word_to_packed_into,
 };
@@ -21,6 +22,7 @@ struct CountingAlloc;
 
 static ARMED: AtomicBool = AtomicBool::new(false);
 static ALLOC_COUNT: AtomicUsize = AtomicUsize::new(0);
+static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[global_allocator]
 static GLOBAL: CountingAlloc = CountingAlloc;
@@ -83,6 +85,7 @@ fn sample_binary_generator(k: usize, n: usize) -> BitMatrix {
 
 #[test]
 fn dense_steady_state_is_zero_alloc_and_packed_agrees() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let (k, n) = (32, 64);
     let code = DenseCode::from_generator(sample_dense_generator(k, n)).unwrap();
     let check_code = DenseCode::from_parity_check(code.parity_check().unwrap()).unwrap();
@@ -164,6 +167,15 @@ fn dense_steady_state_is_zero_alloc_and_packed_agrees() {
             .syndrome_into_packed(&corrupt_packed, &mut packed_syndrome, &mut chk_ws)
             .unwrap();
     });
+    assert_zero_allocs("DenseCode(Gen)::update_syndrome_into", || {
+        code.update_syndrome_into(0, Elem::<Gf256>::ONE, &mut syndrome, &mut gen_ws)
+            .unwrap();
+    });
+    assert_zero_allocs("DenseCode(Check)::update_syndrome_into", || {
+        check_code
+            .update_syndrome_into(0, Elem::<Gf256>::ONE, &mut syndrome, &mut chk_ws)
+            .unwrap();
+    });
     let mut unpacked_syn = vec![Elem::<Gf256>::ZERO; check_code.check_count()];
     ops::unpack::<Gf256>(&mut unpacked_syn, &packed_syndrome);
     assert_eq!(syndrome, unpacked_syn);
@@ -172,6 +184,7 @@ fn dense_steady_state_is_zero_alloc_and_packed_agrees() {
 
 #[test]
 fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let (k, n) = (130, 260);
     let code = BinaryCode::from_generator(sample_binary_generator(k, n)).unwrap();
     let check_code = BinaryCode::from_parity_check(code.parity_check().unwrap()).unwrap();
@@ -262,6 +275,15 @@ fn binary_steady_state_is_zero_alloc_and_packed_agrees() {
     assert_zero_allocs("BinaryCode(Check)::syndrome_into_packed", || {
         check_code
             .syndrome_into_packed(&corrupt_packed, &mut packed_syndrome, &mut chk_ws)
+            .unwrap();
+    });
+    assert_zero_allocs("BinaryCode(Gen)::update_syndrome_into", || {
+        code.update_syndrome_into(0, Elem::<Gf1>::ONE, &mut syndrome, &mut gen_ws)
+            .unwrap();
+    });
+    assert_zero_allocs("BinaryCode(Check)::update_syndrome_into", || {
+        check_code
+            .update_syndrome_into(0, Elem::<Gf1>::ONE, &mut syndrome, &mut chk_ws)
             .unwrap();
     });
     let mut syn_from_packed = vec![Elem::<Gf1>::ZERO; check_code.check_count()];

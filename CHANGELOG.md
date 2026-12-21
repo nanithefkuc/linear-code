@@ -5,6 +5,34 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Added the unsealed `code::IncrementalSyndrome` capability trait (extending
+  `code::Syndrome`) for updating an existing syndrome buffer after a single
+  coordinate perturbation, with implementations for `code::ZeroCode`,
+  `code::FullCode`, `code::Closure`, `matrix::DenseCode`, and
+  `matrix::BinaryCode` (#7).
+- Populated initial pinned-core native benchmark measurements in
+  `BENCHMARKS.md` for `benches/matrix.rs` (#7).
+
+### Changed
+
+- Relaxed dependency specifications from exact pins to three-component SemVer
+  caret floors (`fgf = "4.5.0"` and optional `gfm = "2.2.3"`) (#7).
+- Replaced `BinaryCode`'s bit-by-bit `multiply_rows` loop with batched
+  `fgf::ops::bits::xor_gather` calls over up to 64 basis rows at a time,
+  constructing the resulting `BitMatrix` via `BitMatrix::from_rows` (#7).
+- Shrank `BinarySystematicEncoder` to store and XOR-gather only the
+  `k × (n - k)` parity submatrix, copying information coordinates directly
+  from the message while preserving the requested coordinate order and all
+  endpoint states (#7).
+- Updated `SystematicEncoder::encode_packed_into` to process `k > 256`
+  messages in 256-element stack chunks via `fgf::ops::mul_into_gather_offsets`
+  and `fgf::ops::mul_add_gather_offsets` instead of falling back to the
+  per-row `mul_add` loop (#7).
+- Replaced `DenseCode::from_pair`'s inline triple loop for orthogonality
+  validation with `fgf::ops::dot_product` (#7).
+
 ## [0.2.0] - 2026-12-14
 
 ### Changed

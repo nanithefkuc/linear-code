@@ -22,7 +22,7 @@
 //!
 //! | Module | Contents |
 //! | --- | --- |
-//! | [`code`] | The [`Code`](code::Code), [`Dimension`](code::Dimension), [`Membership`](code::Membership), [`Syndrome`](code::Syndrome), and [`Encoder`](code::Encoder) capabilities; the [`ZeroCode`](code::ZeroCode), [`FullCode`](code::FullCode), and [`Closure`](code::Closure) endpoint/family states; and the canonical [`Gf1`](code::Gf1) binary field alias. Requires only `fgf`. |
+//! | [`code`] | The [`Code`](code::Code), [`Dimension`](code::Dimension), [`Membership`](code::Membership), [`Syndrome`](code::Syndrome), [`IncrementalSyndrome`](code::IncrementalSyndrome), and [`Encoder`](code::Encoder) capabilities; the [`ZeroCode`](code::ZeroCode), [`FullCode`](code::FullCode), and [`Closure`](code::Closure) endpoint/family states; and the canonical [`Gf1`](code::Gf1) binary field alias. Requires only `fgf`. |
 //! | [`decode`] | The unsealed [`ErasureDecoder`](decode::ErasureDecoder) and [`UniqueDecoder`](decode::UniqueDecoder) interfaces; the settled list/soft designs are documented there as planned additive surface. This crate ships no decoding algorithm. |
 //! | [`operations`] | The field-independent [`CoordinateMap`](operations::CoordinateMap) retained-coordinate mapping with gather/scatter helpers. |
 //! | [`error`] | The [`CodeError`](error::CodeError) taxonomy for checked construction, plan preparation, and operation outcomes. |

@@ -15,8 +15,8 @@ use common::assert_panics;
 
 use fgf::Elem;
 use linear_code::code::{
-    Closure, Code, Dimension, Encoder, FamilyWorkspace, FullCode, Gf1, Membership, Symbol,
-    Syndrome, ZeroCode,
+    Closure, Code, Dimension, Encoder, FamilyWorkspace, FullCode, Gf1, IncrementalSyndrome,
+    Membership, Symbol, Syndrome, ZeroCode,
 };
 use linear_code::decode::{ErasureDecoder, UniqueDecoder};
 use linear_code::error::CodeError;
@@ -87,6 +87,30 @@ impl Syndrome for ToyParity {
         );
         out[0] = word[0].add(word[1]);
         out[1] = word[1].add(word[2]);
+        Ok(())
+    }
+}
+
+impl IncrementalSyndrome for ToyParity {
+    fn update_syndrome_into(
+        &self,
+        coordinate: usize,
+        delta: Elem<Gf1>,
+        syndrome: &mut [Elem<Gf1>],
+        _workspace: &mut (),
+    ) -> Result<(), Infallible> {
+        assert!(coordinate < 3, "ToyParity::update_syndrome_into: bad coord");
+        assert_eq!(
+            syndrome.len(),
+            2,
+            "ToyParity::update_syndrome_into: wrong syndrome length"
+        );
+        if coordinate == 0 || coordinate == 1 {
+            syndrome[0] = syndrome[0].add(delta);
+        }
+        if coordinate == 1 || coordinate == 2 {
+            syndrome[1] = syndrome[1].add(delta);
+        }
         Ok(())
     }
 }
@@ -752,6 +776,102 @@ fn coordinate_maps_reject_wrong_lengths() {
             "CoordinateMap::scatter_into: output has length 5, expected the old length 4"
                 .to_owned(),
             Box::new(|| map.scatter_into(&[z; 2], &mut [z; 5])),
+        ),
+    ]);
+}
+
+#[test]
+fn incremental_syndrome_endpoints_and_closure_match_full_syndrome() {
+    let zero = ZeroCode::<Gf1>::new(3);
+    let full = FullCode::<Gf1>::new(3);
+    let mut syn = [e(0); 3];
+    zero.update_syndrome_into(1, e(1), &mut syn, &mut ())
+        .expect("infallible");
+    zero.update_syndrome_into(2, e(0), &mut syn, &mut ())
+        .expect("infallible");
+    assert_eq!(syn, [e(0), e(1), e(0)]);
+    full.update_syndrome_into(2, e(1), &mut [], &mut ())
+        .expect("infallible");
+
+    let family = Closure::Family(ToyParity);
+    let mut family_ws = Syndrome::syndrome_workspace(&family).expect("prepares");
+    let mut fsyn = [e(0); 2];
+    family
+        .update_syndrome_into(0, e(1), &mut fsyn, &mut family_ws)
+        .expect("infallible");
+    family
+        .update_syndrome_into(1, e(1), &mut fsyn, &mut family_ws)
+        .expect("infallible");
+    let mut expected = [e(0); 2];
+    family
+        .syndrome_into(&[e(1), e(1), e(0)], &mut expected, &mut family_ws)
+        .expect("infallible");
+    assert_eq!(fsyn, expected);
+
+    let cz: Closure<ToyParity> = Closure::Zero(zero);
+    let cf: Closure<ToyParity> = Closure::Full(full);
+    let mut trivial = Syndrome::syndrome_workspace(&cz).expect("prepares");
+    let mut zsyn = [e(0); 3];
+    cz.update_syndrome_into(2, e(1), &mut zsyn, &mut trivial)
+        .expect("infallible");
+    assert_eq!(zsyn, [e(0), e(0), e(1)]);
+    cf.update_syndrome_into(0, e(1), &mut [], &mut trivial)
+        .expect("infallible");
+
+    assert_panics(vec![
+        (
+            "ZeroCode::update_syndrome_into: coordinate 3 is out of range for length 3".to_owned(),
+            Box::new(move || {
+                let _ = zero.update_syndrome_into(3, e(1), &mut [e(0); 3], &mut ());
+            }),
+        ),
+        (
+            "ZeroCode::update_syndrome_into: syndrome has length 2, expected the check count 3"
+                .to_owned(),
+            Box::new(move || {
+                let _ = zero.update_syndrome_into(0, e(1), &mut [e(0); 2], &mut ());
+            }),
+        ),
+        (
+            "FullCode::update_syndrome_into: coordinate 3 is out of range for length 3".to_owned(),
+            Box::new(move || {
+                let _ = full.update_syndrome_into(3, e(1), &mut [], &mut ());
+            }),
+        ),
+        (
+            "FullCode::update_syndrome_into: syndrome has length 1, expected the empty check count"
+                .to_owned(),
+            Box::new(move || {
+                let _ = full.update_syndrome_into(0, e(1), &mut [e(0)], &mut ());
+            }),
+        ),
+        (
+            "family closure variant was prepared with a trivial workspace".to_owned(),
+            Box::new(move || {
+                let _ = family.update_syndrome_into(
+                    0,
+                    e(1),
+                    &mut [e(0); 2],
+                    &mut FamilyWorkspace::Trivial,
+                );
+            }),
+        ),
+        (
+            "zero closure variant was prepared with a family workspace".to_owned(),
+            Box::new(move || {
+                let _ = cz.update_syndrome_into(
+                    0,
+                    e(1),
+                    &mut [e(0); 3],
+                    &mut FamilyWorkspace::Family(()),
+                );
+            }),
+        ),
+        (
+            "full closure variant was prepared with a family workspace".to_owned(),
+            Box::new(move || {
+                let _ = cf.update_syndrome_into(0, e(1), &mut [], &mut FamilyWorkspace::Family(()));
+            }),
         ),
     ]);
 }

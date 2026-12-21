@@ -10,7 +10,9 @@ use crate::common;
 use common::{enumerate_codewords, prime_alphabet};
 use fgf::{Elem, FiniteField};
 use gfm::dense::Matrix;
-use linear_code::code::{Code, Dimension, Encoder, FullCode, Membership, ZeroCode};
+use linear_code::code::{
+    Code, Dimension, Encoder, FullCode, IncrementalSyndrome, Membership, Syndrome, ZeroCode,
+};
 use linear_code::error::CodeError;
 use linear_code::matrix::DenseCode;
 
@@ -290,4 +292,120 @@ fn out_of_range_information_coordinate_panics() {
     let code =
         DenseCode::from_generator(matrix_from_elems(&[vec![e2(1), e2(1), e2(1)]])).expect("valid");
     let _ = code.systematic(&[3]);
+}
+
+/// Chunked packed encoding (`k > 256`) matches typed encoding for both
+/// contiguous and non-contiguous parity sets, as well as the `p == 0` full
+/// code path.
+#[test]
+fn dense_encode_packed_handles_k_gt_256_and_full_code() {
+    use fgf::binary::{Polynomial, RS};
+    use fgf::{FieldBuffer, ops};
+    type Gf256 = fgf::FiniteField<2, 8, Polynomial<RS>>;
+    let (k, n) = (260, 276);
+    let mut g = Matrix::<Gf256>::zeros(k, n).unwrap();
+    for r in 0..k {
+        g.set(r, r, Elem::<Gf256>::ONE);
+        for c in k..n {
+            let v = ((r * 31 + c * 17 + 1) % 255 + 1) as u8;
+            g.set(r, c, Elem::<Gf256>::from_raw(v));
+        }
+    }
+    let code = DenseCode::from_generator(g).unwrap();
+    let message: Vec<Elem<Gf256>> = (0..k)
+        .map(|i| Elem::<Gf256>::from_raw(((i * 11 + 5) % 255 + 1) as u8))
+        .collect();
+    let mut packed_msg = vec![0u8; k * Gf256::BYTES];
+    ops::pack::<Gf256>(&mut packed_msg, &message);
+
+    // Contiguous parity (`k = 260 > 256`, `p = 16`).
+    let plan_contig = code.systematic(&code.default_information_set()).unwrap();
+    let mut enc_ws = plan_contig.encoder_workspace().unwrap();
+    let mut typed_out = vec![Elem::<Gf256>::ZERO; n];
+    let mut packed_out = vec![0u8; n * Gf256::BYTES];
+    plan_contig
+        .encode_into(&message, &mut typed_out, &mut enc_ws)
+        .unwrap();
+    plan_contig.encode_packed_into(&packed_msg, &mut packed_out);
+    let mut unpacked = vec![Elem::<Gf256>::ZERO; n];
+    ops::unpack::<Gf256>(&mut unpacked, &packed_out);
+    assert_eq!(unpacked, typed_out);
+
+    // Non-contiguous parity (`parity_coords` split across `0` and `k..n`).
+    let mut info_split: Vec<usize> = (1..k).collect();
+    info_split.push(k);
+    let plan_split = code.systematic(&info_split).unwrap();
+    let mut split_ws = plan_split.encoder_workspace().unwrap();
+    plan_split
+        .encode_into(&message, &mut typed_out, &mut split_ws)
+        .unwrap();
+    plan_split.encode_packed_into(&packed_msg, &mut packed_out);
+    ops::unpack::<Gf256>(&mut unpacked, &packed_out);
+    assert_eq!(unpacked, typed_out);
+    for (j, &coord) in info_split.iter().enumerate() {
+        assert_eq!(unpacked[coord], message[j]);
+    }
+
+    // Full code (`p == 0`) with a permuted information set.
+    let full = DenseCode::<Gf5>::from_generator(Matrix::identity(3).unwrap()).unwrap();
+    let full_plan = full.systematic(&[2, 0, 1]).unwrap();
+    let mut full_packed_msg = vec![0u8; 3 * Gf5::BYTES];
+    let full_msg = [e5(4), e5(1), e5(3)];
+    ops::pack::<Gf5>(&mut full_packed_msg, &full_msg);
+    let mut full_packed_out = vec![0u8; 3 * Gf5::BYTES];
+    full_plan.encode_packed_into(&full_packed_msg, &mut full_packed_out);
+    let mut full_out = [e5(0); 3];
+    ops::unpack::<Gf5>(&mut full_out, &full_packed_out);
+    assert_eq!(full_out, [e5(1), e5(3), e5(4)]);
+
+    // Incremental syndrome on DenseCode (generator, check, zero, full).
+    let check_code = DenseCode::from_parity_check(code.parity_check().unwrap()).unwrap();
+    let mut gen_ws = code.workspace().unwrap();
+    let mut chk_ws = check_code.workspace().unwrap();
+    let mut word = typed_out.clone();
+    let mut syn_gen = vec![Elem::<Gf256>::ZERO; code.check_count()];
+    let mut syn_chk = vec![Elem::<Gf256>::ZERO; check_code.check_count()];
+    code.syndrome_into(&word, &mut syn_gen, &mut gen_ws)
+        .unwrap();
+    check_code
+        .syndrome_into(&word, &mut syn_chk, &mut chk_ws)
+        .unwrap();
+    for &(pos, val) in &[(0usize, 0x23u8), (137, 0x00), (275, 0x9F)] {
+        let delta = Elem::<Gf256>::from_raw(val);
+        word[pos] += delta;
+        code.update_syndrome_into(pos, delta, &mut syn_gen, &mut gen_ws)
+            .unwrap();
+        check_code
+            .update_syndrome_into(pos, delta, &mut syn_chk, &mut chk_ws)
+            .unwrap();
+    }
+    let mut expected_gen = vec![Elem::<Gf256>::ZERO; code.check_count()];
+    let mut expected_chk = vec![Elem::<Gf256>::ZERO; check_code.check_count()];
+    code.syndrome_into(&word, &mut expected_gen, &mut gen_ws)
+        .unwrap();
+    check_code
+        .syndrome_into(&word, &mut expected_chk, &mut chk_ws)
+        .unwrap();
+    assert_eq!(syn_gen, expected_gen);
+    assert_eq!(syn_chk, expected_chk);
+
+    let zero_dense = DenseCode::<Gf5>::from_generator(Matrix::zeros(1, 3).unwrap()).unwrap();
+    let mut zws = zero_dense.workspace().unwrap();
+    let mut zsyn = [e5(0); 3];
+    zero_dense
+        .update_syndrome_into(2, e5(4), &mut zsyn, &mut zws)
+        .unwrap();
+    assert_eq!(zsyn, [e5(0), e5(0), e5(4)]);
+
+    let mut fws = full.workspace().unwrap();
+    full.update_syndrome_into(1, e5(2), &mut [], &mut fws)
+        .unwrap();
+
+    // Non-orthogonal violation past (0, 0) preserves first-violating order.
+    let g2 = matrix_from_elems(&[vec![e5(1), e5(0)], vec![e5(0), e5(1)]]);
+    let h2 = matrix_from_elems(&[vec![e5(0), e5(0)], vec![e5(0), e5(2)]]);
+    assert_eq!(
+        DenseCode::from_pair(g2, h2).expect_err("non-orthogonal"),
+        CodeError::NotOrthogonal { row: 1, col: 1 }
+    );
 }
