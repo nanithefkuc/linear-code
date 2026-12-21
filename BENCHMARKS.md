@@ -19,8 +19,8 @@ come from native, pinned, exclusive-lock, interleaved Criterion sessions.
 
 | Host | Microarchitecture | CPU Model | Native Tier | Core | OS | Rust | Revision |
 | --- | --- | --- | --- | ---: | --- | --- | --- |
-| Willow Cove | Willow Cove (`x86_64`) | 11th Gen Intel(R) Core(TM) i5-1135G7 | `v4x` | `3` | Linux 7.2.7-arch1-1 | `rustc 1.100.1` | `linear-code 0.2.0` (#7) |
-| Golden Cove | Golden Cove (`x86_64`) | 12th Gen Intel(R) Core(TM) i7-12700K | `v3_gfni_crypto` | `8` | Linux 7.2.6-1-cachyos | `rustc 1.100.1` | `linear-code 0.2.0` (#7) |
+| Willow Cove | Willow Cove (`x86_64`) | 11th Gen Intel(R) Core(TM) i5-1135G7 | `v4x` | `3` | Linux 7.2.7-arch1-1 | `rustc 1.100.1` | `linear-code 0.2.1` |
+| Golden Cove | Golden Cove (`x86_64`) | 12th Gen Intel(R) Core(TM) i7-12700K | `v3_gfni_crypto` | `8` | Linux 7.2.6-1-cachyos | `rustc 1.100.1` | `linear-code 0.2.1` |
 
 ## Results (Native Best Tier)
 
