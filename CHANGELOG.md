@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
 ### Added
 
 - Added the unsealed `code::IncrementalSyndrome` capability trait (extending
